@@ -1,497 +1,877 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1e1e1e">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<title>공부 달력 v26</title>
-<style>
-  :root {
-    --bg: #f6f5f2;
-    --paper: #ffffff;
-    --ink: #1e1e1e;
-    --muted: #6b7280;
-    --line: #dcdad4;
-    --line-strong: #bdbab1;
-    --accent: #1e1e1e;
-    --sun: #b91c1c;
-    --sat: #1d4ed8;
-    --today-bg: #f1efe9;
-    --chip-bg: #eceae4;
-    --danger: #dc2626;
-    --ok: #15803d;
-    --warn: #b45309;
-    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    overflow: hidden; background: var(--bg); color: var(--ink);
-    font-family: var(--font); font-size: 13px;
-    user-select: none; -webkit-user-select: none;
-  }
-  button, input, select, textarea { font-family: inherit; color: inherit; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="공부 달력" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>공부 달력</title>
+  <style>
+    :root {
+      --border-dark: #222222;
+      --pink: #eda0a6;
+      --month-bg: #f2f0ee;
+      --red: #e53935;
+      --red-muted: #f2c6c6;
+      --blue: #1e88e5;
+      --blue-muted: #c2dcf2;
+      --text: #333333;
+      --text-muted: #cccccc;
+      --ev-font: 11px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      width: 100%;
+      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
 
-  /* App Shell */
-  #app {
-    display: flex; flex-direction: column; width: 100%; height: 100%;
-  }
+    /* Compact top toolbar */
+    .top-bar {
+      min-height: 40px;
+      background: #fafafa;
+      border-bottom: 1px solid #e8e8e8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      gap: 5px;
+      flex-shrink: 0;
+      z-index: 30;
+      flex-wrap: wrap;
+    }
+    body.bar-hidden .top-bar {
+      display: none;
+    }
+    .bar-restore-btn {
+      position: fixed;
+      top: 6px;
+      right: 6px;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid rgba(0,0,0,0.14);
+      background: rgba(255,255,255,0.82);
+      color: #444;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    body.bar-hidden .bar-restore-btn {
+      display: inline-flex;
+    }
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .t-btn {
+      border: 1px solid #dddddd;
+      background: #ffffff;
+      color: #333333;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .t-btn:hover { background: #f3f3f3; }
+    .t-btn.active { background: #333333; color: #ffffff; border-color: #333333; }
+    .t-btn.accent { background: #eda0a6; color: #ffffff; border-color: #eda0a6; }
+    .t-btn.accent:hover { background: #e38c93; }
+    .t-btn.ai-btn { background: #4f46e5; color: #ffffff; border-color: #4f46e5; }
+    .t-btn.ai-btn:hover { background: #4338ca; }
+    .t-btn.erasing-now { background: #ffebee; color: #c62828; border-color: #ef5350; }
 
-  /* Top Editorial Toolbar */
-  #topbar {
-    height: 46px; min-height: 46px;
-    background: var(--paper);
-    border-bottom: 1.5px solid var(--ink);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 10px; gap: 6px; z-index: 30;
-    overflow-x: auto; scrollbar-width: none;
-  }
-  #topbar::-webkit-scrollbar { display: none; }
-  .tb-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .tb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; flex-shrink: 0; }
+    .color-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .color-dot.selected { border-color: #222; transform: scale(1.18); }
+    .color-picker-wrap {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid #bbb;
+      display: inline-flex;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .color-picker-wrap input {
+      width: 28px;
+      height: 28px;
+      border: none;
+      margin: -5px;
+      cursor: pointer;
+      background: none;
+    }
 
-  .btn {
-    height: 30px; padding: 0 9px;
-    border: 1px solid var(--line-strong); border-radius: 5px;
-    background: var(--paper); color: var(--ink);
-    font-size: 12px; font-weight: 600; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    white-space: nowrap; transition: background 0.1s;
-  }
-  .btn:hover { background: var(--today-bg); }
-  .btn:active { transform: translateY(0.5px); }
-  .btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .btn.icon-only { width: 30px; padding: 0; font-size: 14px; }
-  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .btn.danger { color: var(--danger); border-color: #fca5a5; }
-  .btn.sm { height: 26px; padding: 0 7px; font-size: 11px; }
+    /* Fine-grained Pen Width Control */
+    .pen-size-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #ffffff;
+      border: 1px solid #dddddd;
+      border-radius: 6px;
+      padding: 2px 5px;
+      flex-shrink: 0;
+    }
+    .pen-size-box input[type="range"] {
+      width: 56px;
+      height: 14px;
+      accent-color: #333333;
+      cursor: pointer;
+    }
+    .pen-size-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: #444;
+      min-width: 24px;
+      text-align: center;
+    }
+    .mini-step-btn {
+      border: none;
+      background: #f0f0f0;
+      color: #333;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mini-step-btn:hover { background: #e0e0e0; }
 
-  #monthLabel {
-    font-size: 16px; font-weight: 800; letter-spacing: -0.4px;
-    min-width: 102px; text-align: center; cursor: pointer;
-  }
-  .ver-badge {
-    font-size: 10px; font-weight: 700; padding: 2px 5px;
-    border: 1px solid var(--ink); border-radius: 3px; letter-spacing: 0.3px;
-  }
+    .year-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #444;
+      min-width: 56px;
+      text-align: center;
+    }
+    .sync-pill {
+      font-size: 10.5px;
+      color: #666;
+      padding: 2px 5px;
+      border-radius: 99px;
+      background: #efefef;
+      white-space: nowrap;
+    }
+    .sync-pill.ok { background: #e6f4ea; color: #1e7e34; }
 
-  /* Color Swatches */
-  .swatch {
-    width: 20px; height: 20px; border-radius: 50%;
-    border: 2px solid transparent; cursor: pointer; padding: 0;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
-  }
-  .swatch.active { border-color: var(--ink); transform: scale(1.12); box-shadow: 0 0 0 1.5px #fff inset; }
+    /* Fixed Edge-to-Edge 16:10 Tablet Aspect Ratio Sheet Wrapper (Vector Sharpness Ready) */
+    .sheet-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+      position: relative;
+    }
+    .planner-sheet {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 11.2% 1fr;
+      gap: 2px;
+      background: #ffffff;
+      transform-origin: 0 0;
+      flex-shrink: 0;
+    }
+    .rem-builder {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #f9f9f9;
+      border: 1px solid #e6e6e6;
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .rem-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 22px;
+    }
+    .rem-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff0f2;
+      color: #c2185b;
+      border: 1px solid #f4b8c1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .rem-chip.after {
+      background: #eef2ff;
+      color: #3730a3;
+      border-color: #c7d2fe;
+    }
+    .rem-chip button {
+      border: none;
+      background: none;
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .rem-dhm-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+    .rem-dhm-row input[type="number"] {
+      width: 44px;
+      padding: 4px 4px;
+      border: 1px solid #d5d5d5;
+      border-radius: 6px;
+      font-size: 12px;
+      text-align: center;
+      background: #fff;
+    }
+    .rem-dhm-row select {
+      padding: 4px 6px;
+      border: 1px solid #d5d5d5;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .rem-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .rem-preset-btn {
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #444;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rem-preset-btn:hover { background: #f0f0f0; }
+    .ai-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      background: #fafafa;
+      font-size: 12.5px;
+    }
+    .ai-card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ai-card-dt {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .ai-card-dt input {
+      padding: 4px 6px;
+      border: 1px solid #d5d5d5;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+    }
 
-  #widthRange { width: 58px; accent-color: var(--ink); cursor: pointer; }
 
-  /* Sync Status Pill */
-  #syncPill {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; font-weight: 600; padding: 0 8px; height: 28px;
-    border-radius: 14px; border: 1px solid var(--line-strong);
-    background: var(--bg); cursor: pointer;
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .dot.ok { background: var(--ok); }
-  .dot.syncing { background: #2563eb; animation: pulse 1s infinite; }
-  .dot.dirty { background: var(--warn); }
-  .dot.err { background: var(--danger); }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    /* Left Column: Big Month + Memo (Identical to PDF) */
+    .left-col {
+      border: 1.5px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+    .month-box {
+      height: 15.5%;
+      background: var(--month-bg);
+      border-bottom: 1.5px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Times New Roman", "Noto Serif KR", serif;
+      font-size: calc(56px * var(--sheet-scale, 1));
+      font-weight: 700;
+      color: var(--pink);
+      line-height: 1;
+      letter-spacing: -1px;
+      overflow: hidden;
+    }
+    .memo-box {
+      flex: 1;
+      padding: 6px 4px 4px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+    }
+    .memo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px 3px 2px;
+      border-bottom: 1px dashed #eed2d5;
+      flex-shrink: 0;
+    }
+    .memo-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      color: var(--pink);
+      font-weight: 700;
+    }
+    .memo-add-btn {
+      border: 1px solid #eda0a6;
+      background: #fff5f6;
+      color: #d86c75;
+      border-radius: 4px;
+      width: 18px;
+      height: 18px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .memo-add-btn:hover { background: #eda0a6; color: #fff; }
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+      min-height: 0;
+    }
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 3px;
+      font-size: 10.5px;
+      line-height: 1.25;
+      color: #333;
+      padding: 2px 2px;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+    .todo-item:hover { background: #fafafa; }
+    .todo-item.done { opacity: 0.45; text-decoration: line-through; }
+    .todo-item input[type="checkbox"] {
+      width: 11px;
+      height: 11px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      accent-color: #eda0a6;
+      cursor: pointer;
+    }
+    .todo-txt { flex: 1; min-width: 0; cursor: pointer; }
+    .todo-del {
+      border: none;
+      background: none;
+      color: #bbb;
+      font-size: 10px;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+    .todo-del:hover { color: #e53935; }
+    .dday-tag {
+      display: inline-block;
+      background: rgba(255,255,255,0.28);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 3px;
+      margin-right: 2px;
+      letter-spacing: -0.2px;
+    }
+    .shift-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .shift-btn {
+      border: 1px solid #ddd;
+      background: #f8f8f8;
+      color: #444;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .shift-btn:hover { background: #eaeaea; }
 
-  /* Main Workspace (16:10 Editorial Split) */
-  #workspace {
-    flex: 1; display: flex; min-height: 0; overflow: hidden;
-  }
+    /* Right Column: Calendar Table + Bottom Note (Identical to PDF) */
+    .right-col {
+      border: 1.5px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+    .weekdays-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      height: calc(25px * var(--sheet-scale, 1));
+      min-height: 14px;
+      border-bottom: 2px solid var(--border-dark);
+      flex-shrink: 0;
+    }
+    .weekday-cell {
+      display: flex;
+      align-items: center;
+      padding-left: calc(5px * var(--sheet-scale, 1));
+      font-size: calc(11px * var(--sheet-scale, 1));
+      font-weight: 700;
+      border-right: 1px solid var(--border-dark);
+      color: var(--text);
+    }
+    .weekday-cell:last-child { border-right: none; }
+    .weekday-cell.sun { color: var(--red); }
+    .weekday-cell.sat { color: var(--blue); }
 
-  /* Left Global To-Do & Alarm Sidebar */
-  #sidebar {
-    width: 24%; min-width: 220px; max-width: 310px;
-    background: var(--paper); border-right: 1.5px solid var(--ink);
-    display: flex; flex-direction: column; min-height: 0;
-    transition: width 0.15s, min-width 0.15s;
-  }
-  #sidebar.collapsed { width: 0; min-width: 0; border-right: none; overflow: hidden; }
+    .cal-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+    }
+    .day-cell {
+      border-right: 1px solid var(--border-dark);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 3px 4px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .day-cell:nth-child(7n) { border-right: none; }
+    .day-cell.last-row { border-bottom: none; }
+    .day-cell.typing-hover:hover { background: #fafafa; cursor: pointer; }
+    .day-cell.is-today {
+      background: #fff6f7;
+      box-shadow: inset 0 0 0 2px #eda0a6;
+    }
+    .day-label {
+      font-size: calc(11.5px * var(--sheet-scale, 1));
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.15;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .day-cell.is-today .day-label {
+      background: #eda0a6;
+      color: #ffffff !important;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .day-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .ink-alarm-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: #c2185b;
+      background: #fff0f2;
+      border: 1px solid #f4b8c1;
+      border-radius: 999px;
+      padding: 0 4px;
+      line-height: 1.35;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ink-alarm-badge:hover {
+      background: #ffe0e6;
+    }
+    .day-cell.sun .day-label,
+    .day-cell.holiday .day-label { color: var(--red); }
+    .day-cell.sat .day-label { color: var(--blue); }
+    .day-cell.other .day-label { color: var(--text-muted); }
+    .day-cell.other.sun .day-label,
+    .day-cell.other.holiday .day-label { color: var(--red-muted); }
+    .day-cell.other.sat .day-label { color: var(--blue-muted); }
 
-  .side-tabs {
-    display: flex; border-bottom: 1px solid var(--line);
-    background: var(--bg); flex-shrink: 0;
-  }
-  .side-tab {
-    flex: 1; height: 32px; border: none; background: transparent;
-    font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
-    border-bottom: 2px solid transparent;
-  }
-  .side-tab.active { color: var(--ink); background: var(--paper); border-bottom-color: var(--ink); }
+    /* Typed Event Pill with Crisp Aligned Checkbox */
+    .ev-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: var(--ev-font);
+      line-height: 1.3;
+      color: #ffffff;
+      cursor: pointer;
+      word-break: break-word;
+      flex-shrink: 0;
+    }
+    .ev-item.done {
+      opacity: 0.48;
+      text-decoration: line-through;
+    }
+    .ev-chk {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 11px;
+      height: 11px;
+      margin: 0;
+      padding: 0;
+      border: 1.4px solid rgba(255,255,255,0.92);
+      border-radius: 2.5px;
+      background: transparent;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+    }
+    .ev-chk:checked {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+    .ev-chk:checked::after {
+      content: '';
+      width: 5px;
+      height: 3px;
+      border-left: 1.8px solid #2e7d32;
+      border-bottom: 1.8px solid #2e7d32;
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
+      display: block;
+    }
+    .ev-txt {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.25;
+    }
 
-  .side-pane { flex: 1; display: none; flex-direction: column; min-height: 0; position: relative; }
-  .side-pane.active { display: flex; }
+    .note-cell {
+      padding: 5px 7px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13px;
+      color: var(--pink);
+      border-right: none;
+      border-bottom: none;
+    }
 
-  /* Global S-Pen Memo Pad */
-  .memo-pad-wrap {
-    flex: 1; position: relative; overflow: hidden;
-    background-image: linear-gradient(to bottom, transparent 27px, #eceae4 28px);
-    background-size: 100% 28px;
-    touch-action: none;
-  }
-  .memo-header {
-    padding: 5px 8px; border-bottom: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; color: var(--muted); background: var(--paper); flex-shrink: 0;
-  }
+    /* Full-Sheet Handwriting Canvas Overlay */
+    #inkCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #inkCanvas.pass-through {
+      pointer-events: none;
+    }
 
-  /* Typed Todo List inside Sidebar */
-  .todo-typed-box {
-    border-top: 1px solid var(--line-strong);
-    max-height: 42%; display: flex; flex-direction: column; background: var(--bg);
-  }
-  .todo-input-row {
-    display: flex; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line);
-  }
-  .todo-input-row input {
-    flex: 1; height: 28px; border: 1px solid var(--line-strong); border-radius: 4px;
-    padding: 0 7px; font-size: 12px; background: var(--paper);
-  }
-  .todo-list {
-    overflow-y: auto; padding: 4px 6px; display: flex; flex-direction: column; gap: 3px;
-  }
-  .todo-item {
-    display: flex; align-items: center; gap: 6px; padding: 4px 6px;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
-    font-size: 12px;
-  }
-  .todo-item.done span { text-decoration: line-through; color: var(--muted); }
-  .todo-item span { flex: 1; word-break: break-word; cursor: pointer; }
-  .todo-del { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 3px; }
-  .todo-del:hover { color: var(--danger); }
-
-  /* Alarm & D-Day List */
-  .alarm-toolbar {
-    padding: 6px 8px; border-bottom: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .alarm-list {
-    flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 6px;
-  }
-  .alarm-card {
-    background: var(--bg); border: 1px solid var(--line-strong); border-radius: 5px;
-    padding: 7px 8px; display: flex; flex-direction: column; gap: 3px;
-  }
-  .alarm-card.done { opacity: 0.55; }
-  .alarm-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .alarm-title { font-weight: 700; font-size: 12px; }
-  .alarm-meta { font-size: 11px; color: var(--muted); }
-  .dday-strip {
-    padding: 5px 8px; border-bottom: 1px solid var(--line);
-    background: var(--today-bg); display: flex; flex-wrap: wrap; gap: 4px;
-  }
-  .dday-tag {
-    font-size: 11px; font-weight: 700; padding: 2px 6px;
-    background: var(--ink); color: #fff; border-radius: 3px;
-  }
-
-  /* Calendar Viewport (Pinch-Zoom & Pan) */
-  #calViewport {
-    flex: 1; position: relative; overflow: hidden; background: #e9e7e0;
-    touch-action: none;
-  }
-  #calStage {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    transform-origin: 0 0; will-change: transform;
-    background: var(--paper); display: flex; flex-direction: column;
-  }
-
-  /* Weekday Header */
-  #dowRow {
-    display: grid; grid-template-columns: repeat(7, 1fr);
-    height: 26px; min-height: 26px;
-    border-bottom: 1.5px solid var(--ink); background: var(--bg);
-  }
-  .dow-cell {
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
-    border-right: 1px solid var(--line);
-  }
-  .dow-cell:last-child { border-right: none; }
-  .dow-cell.sun { color: var(--sun); }
-  .dow-cell.sat { color: var(--sat); }
-
-  /* Calendar Grid + Vector Layer Container */
-  #gridWrap {
-    flex: 1; position: relative; min-height: 0;
-  }
-  #calGrid {
-    position: absolute; inset: 0;
-    display: grid; grid-template-columns: repeat(7, 1fr);
-    grid-template-rows: repeat(6, 1fr);
-  }
-  .day-cell {
-    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
-    padding: 3px 4px; display: flex; flex-direction: column; overflow: hidden;
-    position: relative; background: var(--paper);
-  }
-  .day-cell:nth-child(7n) { border-right: none; }
-  .day-cell.other-month { background: #faf9f6; opacity: 0.55; }
-  .day-cell.today { background: var(--today-bg); }
-  .day-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 2px; flex-shrink: 0;
-  }
-  .day-num {
-    font-size: 12px; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 3px;
-  }
-  .day-cell.sun .day-num { color: var(--sun); }
-  .day-cell.sat .day-num { color: var(--sat); }
-  .day-cell.today .day-num { background: var(--ink); color: #fff; }
-  .day-add-btn {
-    width: 18px; height: 18px; border: none; background: transparent;
-    color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
-    border-radius: 3px; opacity: 0.45; pointer-events: auto; z-index: 6;
-  }
-  .day-add-btn:hover { opacity: 1; background: var(--chip-bg); color: var(--ink); }
-
-  .day-events {
-    display: flex; flex-direction: column; gap: 2px; overflow: hidden;
-    position: relative; z-index: 5;
-  }
-  .ev-pill {
-    font-size: 10.5px; line-height: 1.25; padding: 1.5px 4px;
-    border-radius: 3px; border-left: 2.5px solid var(--ink);
-    background: var(--chip-bg); color: var(--ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    cursor: pointer; display: flex; align-items: center; gap: 3px;
-  }
-  .ev-pill.done { opacity: 0.5; text-decoration: line-through; }
-  .ev-pill.span { border-radius: 2px; background: #e5e3dc; font-weight: 600; }
-  .ev-pill .ev-time { font-size: 9.5px; color: var(--muted); font-weight: 700; }
-
-  /* Vector SVG Drawing & Checkbox Layers */
-  .draw-svg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    z-index: 10; pointer-events: none;
-  }
-  .draw-svg.interactive { pointer-events: auto; }
-  .check-layer {
-    position: absolute; inset: 0; z-index: 12; pointer-events: none;
-  }
-  .hw-check {
-    position: absolute; transform: translate(-50%, -50%);
-    width: 17px; height: 17px; border: 1.5px solid var(--ink);
-    border-radius: 3px; background: rgba(255,255,255,0.88);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 900; cursor: pointer; pointer-events: auto;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
-  }
-  .hw-check.checked { background: var(--ink); color: #fff; }
-
-  /* Zoom HUD */
-  #zoomHud {
-    position: absolute; right: 10px; bottom: 10px; z-index: 25;
-    display: flex; align-items: center; gap: 4px;
-    background: rgba(255,255,255,0.92); border: 1px solid var(--line-strong);
-    border-radius: 6px; padding: 3px 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-  }
-  #zoomLabel { font-size: 11px; font-weight: 700; min-width: 38px; text-align: center; }
-
-  /* Modals */
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15,15,15,0.45);
-    display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
-    background: var(--paper); border: 1.5px solid var(--ink); border-radius: 8px;
-    padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.22);
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  .modal h3 { margin: 0; font-size: 15px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
-  .field input, .field select, .field textarea {
-    border: 1px solid var(--line-strong); border-radius: 5px;
-    padding: 7px 8px; font-size: 13px; background: var(--paper);
-  }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .rem-list { display: flex; flex-direction: column; gap: 5px; }
-  .rem-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .rem-row input[type="number"] { width: 50px; padding: 4px 5px; font-size: 12px; }
-  .rem-row select { padding: 4px 5px; font-size: 12px; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-
-  /* Toast */
-  #toast {
-    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px;
-    font-size: 12px; font-weight: 600; z-index: 200; opacity: 0; pointer-events: none;
-    transition: opacity 0.2s; max-width: 88vw; text-align: center;
-  }
-  #toast.show { opacity: 1; }
-
-  @media (max-width: 760px) {
-    #sidebar { position: absolute; left: 0; top: 46px; bottom: 0; z-index: 28; width: 270px; box-shadow: 4px 0 16px rgba(0,0,0,0.12); }
-  }
-</style>
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: #555; }
+    .field input, .field select, .field textarea {
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .palette-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .alarm-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      background: #fafafa;
+      font-size: 13px;
+    }
+    .alarm-item.done { opacity: 0.55; text-decoration: line-through; }
+    .alarm-date-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .alarm-date-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: #c2185b;
+      background: #fff5f6;
+      border-left: 3px solid #eda0a6;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .notif-stack {
+      position: fixed;
+      top: 50px;
+      right: 12px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 320px;
+      width: calc(100% - 24px);
+    }
+    .notif-card {
+      background: #222222;
+      color: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
 </head>
 <body>
-<div id="app">
-  <!-- Top Bar -->
-  <header id="topbar">
-    <div class="tb-group">
-      <button class="btn icon-only" id="btnToggleSide" title="좌측 투두/알림 패널">☰</button>
-      <span class="ver-badge">v26</span>
-      <button class="btn icon-only" id="btnPrev" title="이전 달">‹</button>
-      <div id="monthLabel" title="오늘로 이동">2026.12</div>
-      <button class="btn icon-only" id="btnNext" title="다음 달">›</button>
-      <button class="btn sm" id="btnToday">오늘</button>
+
+<div class="top-bar">
+  <div class="bar-group">
+    <button id="prevBtn" class="t-btn">◀</button>
+    <span id="yearMonthLabel" class="year-label">2026.12</span>
+    <button id="nextBtn" class="t-btn">▶</button>
+    <button id="todayBtn" class="t-btn">오늘</button>
+    <span id="syncPill" class="sync-pill">로컬</span>
+    <button id="zoomResetBtn" class="t-btn" style="display:none;" title="화면 배율 100%로 초기화">🔍 100%</button>
+  </div>
+
+  <div class="bar-group">
+    <button id="penToolBtn" class="t-btn active">✒️ 펜</button>
+    <button id="highlighterToolBtn" class="t-btn">🖍️ 형광펜</button>
+    <button id="straightBtn" class="t-btn" title="직선 펜 / 직선 형광펜 모드">📏 직선</button>
+    <button id="checkToolBtn" class="t-btn" title="손글씨 완료 체크박스 찍기/체크">☑️ 체크</button>
+    <button id="eraserToolBtn" class="t-btn">🧽 지우개</button>
+    <button id="typeToolBtn" class="t-btn">⌨️ 타이핑</button>
+
+    <div class="pen-size-box" title="펜 굵기 미세 조절">
+      <button id="penMinusBtn" class="mini-step-btn">-</button>
+      <input id="penWidthSlider" type="range" min="0.4" max="5.0" step="0.1" value="1.4" />
+      <span id="penWidthVal" class="pen-size-val">1.4</span>
+      <button id="penPlusBtn" class="mini-step-btn">+</button>
     </div>
 
-    <div class="tb-sep"></div>
+    <span class="color-dot selected" data-color="#1e1e1e" style="background:#1e1e1e;" title="검정"></span>
+    <span class="color-dot" data-color="#e53935" style="background:#e53935;" title="빨강"></span>
+    <span class="color-dot" data-color="#fb8c00" style="background:#fb8c00;" title="주황"></span>
+    <span class="color-dot" data-color="#ffeb3b" style="background:#ffeb3b; border-color:#d4c220;" title="노랑"></span>
+    <span class="color-dot" data-color="#2e7d32" style="background:#2e7d32;" title="초록"></span>
+    <span class="color-dot" data-color="#00897b" style="background:#00897b;" title="민트"></span>
+    <span class="color-dot" data-color="#1e88e5" style="background:#1e88e5;" title="파랑"></span>
+    <span class="color-dot" data-color="#5e35b1" style="background:#5e35b1;" title="보라"></span>
+    <span class="color-dot" data-color="#d81b60" style="background:#d81b60;" title="핑크"></span>
+    <label class="color-picker-wrap" title="직접 색상 선택">
+      <input id="customColorInput" type="color" value="#1e1e1e" />
+    </label>
 
-    <!-- Drawing Tools -->
-    <div class="tb-group">
-      <button class="btn" data-tool="cursor" id="toolCursor" title="일정 선택/스크롤">👆 선택</button>
-      <button class="btn active" data-tool="pen" id="toolPen" title="S펜 필기">✏️ 펜</button>
-      <button class="btn" data-tool="line" id="toolLine" title="직선 긋기">📏 직선</button>
-      <button class="btn" data-tool="hl" id="toolHl" title="형광펜">🖍️ 형광</button>
-      <button class="btn" data-tool="eraser" id="toolEraser" title="획 지우개 (S펜 버튼 자동지원)">🧹 지우개</button>
-      <button class="btn" data-tool="check" id="toolCheck" title="손글씨 체크박스 찍기">☑️ 체크</button>
-    </div>
+    <button id="fontMinusBtn" class="t-btn" title="타이핑 글자 작게">가-</button>
+    <button id="fontPlusBtn" class="t-btn" title="타이핑 글자 크게">가+</button>
+    <button id="undoBtn" class="t-btn">↩️</button>
+    <button id="clearPageBtn" class="t-btn">지우기</button>
+  </div>
 
-    <div class="tb-sep"></div>
+  <div class="bar-group">
+    <button id="geminiInputBtn" class="t-btn ai-btn">✨ 제미나이</button>
+    <button id="extractAlarmBtn" class="t-btn accent">🔔 필기→알림</button>
+    <button id="alarmsBtn" class="t-btn">⏰ (<span id="alarmCount">0</span>)</button>
+    <button id="fullscreenBtn" class="t-btn" title="전체화면 (크롬/안드로이드 상단 상태바 숨김)">⛶</button>
+    <button id="hideBarBtn" class="t-btn" title="앱 상단 툴바 숨기기">▲</button>
+    <button id="settingsBtn" class="t-btn">⚙️</button>
+    <button id="installBtn" class="t-btn" style="display:none; background:#10b981; color:#fff; border-color:#10b981;">📲 설치</button>
+  </div>
+</div>
+<button id="restoreBarBtn" class="bar-restore-btn" title="상단 툴바 다시 표시">▼ 메뉴</button>
 
-    <!-- Color & Width -->
-    <div class="tb-group">
-      <button class="swatch active" data-color="#1e1e1e" style="background:#1e1e1e" title="검정 (AI 추출 대상)"></button>
-      <button class="swatch" data-color="#b91c1c" style="background:#b91c1c" title="빨강"></button>
-      <button class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" title="파랑"></button>
-      <button class="swatch" data-color="#15803d" style="background:#15803d" title="초록"></button>
-      <button class="swatch" data-color="#eab308" style="background:#eab308" title="노랑"></button>
-      <input type="range" id="widthRange" min="0.8" max="4.5" step="0.2" value="1.4" title="펜 굵기">
-      <button class="btn icon-only" id="btnUndo" title="실행 취소">↶</button>
-      <button class="btn icon-only" id="btnRedo" title="다시 실행">↷</button>
-      <button class="btn sm" id="btnPenOnly" title="S펜 전용(손바닥 무시)">🖊️ S펜전용</button>
-    </div>
-
-    <div class="tb-sep"></div>
-
-    <!-- Actions & Sync -->
-    <div class="tb-group">
-      <button class="btn sm" id="btnAddEv">+ 일정</button>
-      <button class="btn sm" id="btnAiExtract" title="검정 펜 필기 AI 일정 추출">✨ AI 추출</button>
-      <div id="syncPill" title="동기화 상태 / 지금 동기화">
-        <span class="dot" id="syncDot"></span>
-        <span id="syncText">로컬</span>
-      </div>
-      <button class="btn sm" id="btnSettings">⚙️ 설정</button>
-    </div>
-  </header>
-
-  <!-- Main Workspace -->
-  <div id="workspace">
-    <!-- Left Sidebar -->
-    <aside id="sidebar">
-      <div class="side-tabs">
-        <button class="side-tab active" data-tab="todo">전역 To-Do</button>
-        <button class="side-tab" data-tab="alarm">알림 · D-Day</button>
-      </div>
-
-      <!-- Tab 1: Global To-Do (Handwriting + Typed) -->
-      <div class="side-pane active" id="paneTodo">
+<div class="sheet-wrapper">
+  <div id="plannerSheet" class="planner-sheet">
+    <div class="left-col">
+      <div id="bigMonth" class="month-box">12</div>
+      <div class="memo-box" id="memoBox">
         <div class="memo-header">
-          <span>전역 필기 메모 (월 변경 유지)</span>
-          <button class="btn sm" id="btnClearTodoMemo" title="필기 전체 지우기">지우기</button>
+          <span class="memo-title">To-Do</span>
+          <button id="addTodoBtn" class="memo-add-btn" title="할 일 추가">+</button>
         </div>
-        <div class="memo-pad-wrap" id="todoPadWrap">
-          <svg class="draw-svg interactive" id="todoSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
-          <div class="check-layer" id="todoChecks"></div>
-        </div>
-        <div class="todo-typed-box">
-          <div class="todo-input-row">
-            <input type="text" id="todoInput" placeholder="할 일 입력 후 Enter...">
-            <button class="btn sm primary" id="btnAddTodo">추가</button>
-          </div>
-          <div class="todo-list" id="todoList"></div>
-        </div>
+        <div id="todoList" class="todo-list"></div>
       </div>
-
-      <!-- Tab 2: Alarms & D-Day -->
-      <div class="side-pane" id="paneAlarm">
-        <div class="dday-strip" id="ddayStrip"></div>
-        <div class="alarm-toolbar">
-          <span style="font-weight:700;font-size:12px;">등록된 알림 (Gmail 연동)</span>
-          <button class="btn sm primary" id="btnAddAlarm">+ 알림</button>
-        </div>
-        <div class="alarm-list" id="alarmList"></div>
+    </div>
+    <div class="right-col">
+      <div class="weekdays-row">
+        <div class="weekday-cell sun">SUN</div>
+        <div class="weekday-cell">MON</div>
+        <div class="weekday-cell">TUE</div>
+        <div class="weekday-cell">WED</div>
+        <div class="weekday-cell">THU</div>
+        <div class="weekday-cell">FRI</div>
+        <div class="weekday-cell sat">SAT</div>
       </div>
-    </aside>
-
-    <!-- Calendar Stage -->
-    <main id="calViewport">
-      <div id="calStage">
-        <div id="dowRow">
-          <div class="dow-cell sun">일</div>
-          <div class="dow-cell">월</div>
-          <div class="dow-cell">화</div>
-          <div class="dow-cell">수</div>
-          <div class="dow-cell">목</div>
-          <div class="dow-cell">금</div>
-          <div class="dow-cell sat">토</div>
-        </div>
-        <div id="gridWrap">
-          <div id="calGrid"></div>
-          <svg class="draw-svg interactive" id="calSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
-          <div class="check-layer" id="calChecks"></div>
-        </div>
-      </div>
-
-      <div id="zoomHud">
-        <button class="btn sm icon-only" id="btnZoomOut">−</button>
-        <span id="zoomLabel">100%</span>
-        <button class="btn sm icon-only" id="btnZoomIn">+</button>
-        <button class="btn sm" id="btnZoomReset">1:1</button>
-      </div>
-    </main>
+      <div id="calGrid" class="cal-grid"></div>
+    </div>
+    <svg id="inkCanvas" viewBox="0 0 1680 1000" preserveAspectRatio="none" shape-rendering="geometricPrecision">
+      <g id="svgHlLayer" opacity="0.35"></g>
+      <g id="svgPenLayer"></g>
+      <g id="svgCheckLayer"></g>
+    </svg>
   </div>
 </div>
 
-<!-- Event / Alarm Modal -->
-<div class="modal-backdrop" id="evModal">
+<!-- Typed Event Add/Edit Modal -->
+<div id="eventModal" class="modal-backdrop">
   <div class="modal">
-    <h3>
-      <span id="evModalTitle">일정 등록</span>
-      <button class="btn sm" onclick="closeModal('evModal')">✕</button>
-    </h3>
-    <input type="hidden" id="evId">
-    <input type="hidden" id="evMode" value="event">
-    <div class="field">
-      <label>제목</label>
-      <input type="text" id="evTitle" placeholder="예: 산업안전보건법 3회독">
+    <div class="modal-header">
+      <span id="evModalTitle">⌨️ 일정 등록</span>
+      <button id="closeEvModal" class="t-btn">✕</button>
     </div>
-    <div class="row2">
+    <input type="hidden" id="evId" />
+    <div class="field">
+      <label>일정 내용</label>
+      <input id="evTitle" type="text" placeholder="예: 산안법 정리, 현장 점검" />
+    </div>
+    <div class="row-2">
       <div class="field">
         <label>시작 날짜</label>
-        <input type="date" id="evDate">
+        <input id="evDate" type="date" />
+        <div class="shift-row">
+          <button type="button" class="shift-btn" data-shift="-1">-1일</button>
+          <button type="button" class="shift-btn" data-shift="1">+1일</button>
+          <button type="button" class="shift-btn" data-shift="7">+1주</button>
+        </div>
       </div>
-      <div class="field" id="evEndWrap">
-        <label>종료 날짜 (선택·연속일정)</label>
-        <input type="date" id="evEndDate">
+      <div class="field">
+        <label>종료 날짜 (연속 일정 · 선택)</label>
+        <input id="evEndDate" type="date" />
+        <div class="shift-row">
+          <button type="button" class="shift-btn" id="clearEndDateBtn">당일 일정으로</button>
+        </div>
       </div>
     </div>
-    <div class="row2">
+    <div class="row-2">
       <div class="field">
-        <label>시간</label>
-        <input type="time" id="evTime" value="09:00">
+        <label>시간 (선택)</label>
+        <input id="evTime" type="time" />
       </div>
       <div class="field">
-        <label>반복</label>
+        <label>반복 설정</label>
         <select id="evRepeat">
-          <option value="none">반복 안 함</option>
+          <option value="none">반복 없음</option>
           <option value="daily">매일</option>
           <option value="weekdays">평일 (월~금)</option>
           <option value="weekly">매주</option>
@@ -499,1138 +879,2395 @@
         </select>
       </div>
     </div>
-    <div class="row2" id="evOptionsRow">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;">
-        <input type="checkbox" id="evDday"> D-Day 상단 표시
+    <div class="field">
+      <label>알림 설정 (여러 개 추가 가능 · 일/시간/분 · 전/후)</label>
+      <div id="evRemBuilder" class="rem-builder"></div>
+    </div>
+    <div style="display:flex; gap:16px; flex-wrap:wrap;">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:#333;">
+        <input id="evDone" type="checkbox" /> 완료 체크
       </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;">
-        <input type="checkbox" id="evDone"> 완료 처리
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:#c2185b; font-weight:600;">
+        <input id="evDday" type="checkbox" /> D-Day 표시
       </label>
     </div>
     <div class="field">
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>Gmail 알림 시점 (복수 추가 가능)</span>
-        <button class="btn sm" type="button" id="btnAddRem">+ 알림 추가</button>
-      </label>
-      <div class="rem-list" id="remList"></div>
+      <label>일정 색상</label>
+      <div id="evColorPalette" class="palette-row"></div>
     </div>
-    <div class="modal-actions">
-      <button class="btn danger" id="btnDeleteEv" style="margin-right:auto;display:none;">삭제</button>
-      <button class="btn" onclick="closeModal('evModal')">취소</button>
-      <button class="btn primary" id="btnSaveEv">저장</button>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="delEvBtn" class="t-btn" style="margin-right:auto; color:#e53935; display:none;">삭제</button>
+      <button id="dupEvBtn" class="t-btn" style="display:none;" title="이 일정을 복제해 새 일정으로 저장">복제</button>
+      <button id="cancelEvBtn" class="t-btn">취소</button>
+      <button id="saveEvBtn" class="t-btn active">저장</button>
     </div>
   </div>
 </div>
 
-<!-- Settings & Sync Modal -->
-<div class="modal-backdrop" id="setModal">
+<!-- Gemini Natural Language Quick Input Modal -->
+<div id="geminiModal" class="modal-backdrop">
   <div class="modal">
-    <h3>
-      <span>⚙️ 설정 · 드라이브 동기화 (v26)</span>
-      <button class="btn sm" onclick="closeModal('setModal')">✕</button>
-    </h3>
+    <div class="modal-header">
+      <span>✨ 제미나이 빠른 일정 등록</span>
+      <button id="closeGeminiModal" class="t-btn">✕</button>
+    </div>
+    <p style="font-size:12px; color:#555; line-height:1.45;">
+      자연스럽게 입력하거나 제미나이 채팅 내용을 그대로 붙여넣으면, AI가 날짜·시간·알림을 분석해 달력에 한 번에 등록합니다.
+    </p>
     <div class="field">
-      <label>Google Apps Script 웹앱 URL (doGet / doPost)</label>
-      <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <textarea id="geminiInputText" rows="4" placeholder="예: 내일 오후 2시 유방계 제출 30분 전 알림, 12월 31일 10시 산안법 정리"></textarea>
     </div>
-    <div class="row2">
-      <div class="field">
-        <label>자동 동기화 주기 (서스팬드 방지)</label>
-        <select id="cfgSyncInterval">
-          <option value="0">수동 + 변경 시에만 저장 (권장)</option>
-          <option value="180000">3분마다</option>
-          <option value="300000" selected>5분마다 (안정)</option>
-          <option value="600000">10분마다</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Gemini AI 모델</label>
-        <input type="text" id="cfgGeminiModel" value="gemini-2.5-flash">
-      </div>
-    </div>
-    <div class="field">
-      <label>Gemini API 키 (검정 펜 일정 자동 추출용)</label>
-      <input type="password" id="cfgGeminiKey" placeholder="AIza...">
-    </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);">
-      <button class="btn primary" id="btnPullCloud">⬇️ 드라이브에서 불러오기</button>
-      <button class="btn" id="btnPushCloud">⬆️ 드라이브로 지금 저장</button>
-    </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);">
-      <button class="btn sm" id="btnExportJson">💾 JSON 백업 파일 저장</button>
-      <button class="btn sm" id="btnImportJson">📂 JSON 파일 불러오기</button>
-      <input type="file" id="fileImport" accept=".json,application/json" style="display:none;">
-      <button class="btn sm danger" id="btnClearMonthInk">🗑️ 현재 달 필기 지우기</button>
-    </div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;">
-      • 화면이 꺼지거나 다른 앱으로 전환하면 자동 동기화가 일시 정지되어 트래픽 낭비와 서버 정지를 방지합니다.<br>
-      • 모든 일정·알림은 기존 <b>공부달력_동기화.json</b> 구조와 100% 호환되어 Gmail 1분 트리거 알림이 그대로 작동합니다.
-    </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="closeModal('setModal')">닫기</button>
-      <button class="btn primary" id="btnSaveCfg">설정 저장</button>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="cancelGeminiBtn" class="t-btn">취소</button>
+      <button id="runGeminiParseBtn" class="t-btn ai-btn">✨ 분석해서 등록하기</button>
     </div>
   </div>
 </div>
 
-<div id="toast"></div>
+<!-- AI Extracted Alarms Review Modal -->
+<div id="aiModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="aiModalHeader">🔔 인식된 일정/알림 확인</span>
+      <button id="closeAiModal" class="t-btn">✕</button>
+    </div>
+    <p id="aiModalDesc" style="font-size:12px; color:#666;">선택한 항목이 등록됩니다.</p>
+    <div id="aiResultList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="cancelAiBtn" class="t-btn">취소</button>
+      <button id="confirmAiBtn" class="t-btn accent">등록하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registered Alarms List Modal -->
+<div id="alarmsModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span>⏰ 등록된 알림 목록</span>
+      <button id="closeAlarmsModal" class="t-btn">✕</button>
+    </div>
+    <div id="alarmListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px;">
+        <button id="addManualAlarmBtn" class="t-btn accent">+ 알림 추가</button>
+        <button id="testNotifBtn" class="t-btn">🔔 테스트</button>
+      </div>
+      <button id="closeAlarmsBtn2" class="t-btn active">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit / Add Alarm Modal -->
+<div id="editAlarmModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="editAlarmTitle">⏰ 알림 수정</span>
+      <button id="closeEditAlarmModal" class="t-btn">✕</button>
+    </div>
+    <input type="hidden" id="editAlId" />
+    <div class="field">
+      <label>알림 내용</label>
+      <input id="editAlTitle" type="text" placeholder="예: 현장 점검, 공부 시작" />
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>날짜</label>
+        <input id="editAlDate" type="date" />
+      </div>
+      <div class="field">
+        <label>시간</label>
+        <input id="editAlTime" type="time" value="09:00" />
+      </div>
+    </div>
+    <div class="field">
+      <label>알림 시점 (여러 개 추가 가능 · 일/시간/분 · 전/후)</label>
+      <div id="alRemBuilder" class="rem-builder"></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="cancelEditAlarmBtn" class="t-btn">취소</button>
+      <button id="saveEditAlarmBtn" class="t-btn accent">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Cloud Sync Modal -->
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span>⚙️ 설정 (AI & 클라우드) <small style="font-size:11px; color:#888; font-weight:600;">v25</small></span>
+      <button id="closeSettingsModal" class="t-btn">✕</button>
+    </div>
+    <div class="field">
+      <label>✨ Gemini API 키 (제미나이 입력 & 필기→알림용)</label>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy... (Google AI Studio 무료 키)" />
+      <span style="font-size:11px; color:#666;">
+        <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#e53935;">무료 API 키 발급받기 ↗</a>
+      </span>
+    </div>
+    <div class="field">
+      <label>📁 구글 드라이브 동기화 주소 (Apps Script 웹 앱 URL)</label>
+      <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
+        <button id="copyGasCodeBtn" class="t-btn">📋 Apps Script 코드 복사</button>
+        <a href="https://script.google.com" target="_blank" class="t-btn" style="text-decoration:none;">🔗 Apps Script 열기 ↗</a>
+        <button id="testCloudBtn" class="t-btn accent" style="margin-left:auto;">연결 테스트</button>
+      </div>
+      <span id="cloudStatusText" style="font-size:11px; color:#666; line-height:1.4;">미연결 (이 기기에만 저장됨)</span>
+    </div>
+    <div class="field">
+      <label>🔔 브라우저 알림 권한</label>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="notifStatus" style="font-size:13px; font-weight:600;">확인 중...</span>
+        <button id="reqNotifBtn" class="t-btn">권한 요청</button>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; gap:6px; border-top:1px solid #eee; padding-top:10px;">
+      <div style="display:flex; gap:6px;">
+        <button id="exportJsonBtn" class="t-btn">💾 백업</button>
+        <button id="importJsonBtn" class="t-btn">📂 복원</button>
+        <input id="importJsonFile" type="file" accept=".json" style="display:none;" />
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="checkUpdateBtn" class="t-btn" title="기존 데이터를 유지하며 최신 버전 확인">⬆️ 업데이트</button>
+        <button id="syncNowBtn" class="t-btn">🔄 동기화</button>
+        <button id="saveSettingsBtn" class="t-btn active">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notifStack" class="notif-stack"></div>
 
 <script>
-(() => {
-  'use strict';
-
-  // ===== 1. Persistent Config & Data Model (100% Compatible with 공부달력_동기화.json) =====
-  const LS_DATA = 'study_cal_v26_data';
-  const LS_CFG  = 'study_cal_v26_cfg';
-
-  const defaultData = () => ({
-    updatedAt: Date.now(),
-    strokesByMonth: {},
-    checksByMonth: {},
-    globalTodoStrokes: [],
-    globalTodoChecks: [],
-    events: [],
-    todos: [],
-    alarms: []
+  // === PWA & Service Worker (In-Place Update Preserving All Data) ===
+  let swRefreshing = false;
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        reg.update().catch(() => {});
+      }).catch(console.error);
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
+  }
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-flex';
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') installBtn.style.display = 'none';
+    deferredPrompt = null;
   });
 
-  const defaultCfg = () => ({
-    gasUrl: '',
-    syncInterval: 300000, // 5 min safe default
-    geminiKey: '',
-    geminiModel: 'gemini-2.5-flash',
-    penOnly: false
-  });
+  // === Korean Holidays (2026-12 ~ 2027-12) ===
+  const HOLIDAYS = {
+    '2026-12-25': '성탄절',
+    '2027-01-01': '신정',
+    '2027-02-06': '설날연휴',
+    '2027-02-07': '설날',
+    '2027-02-08': '설날연휴',
+    '2027-02-09': '대체공휴일',
+    '2027-03-01': '삼일절',
+    '2027-05-01': '노동절',
+    '2027-05-03': '대체공휴일',
+    '2027-05-05': '어린이날',
+    '2027-05-13': '부처님오신날',
+    '2027-06-06': '현충일',
+    '2027-07-17': '제헌절',
+    '2027-07-19': '대체공휴일',
+    '2027-08-15': '광복절',
+    '2027-08-16': '대체공휴일',
+    '2027-09-14': '추석연휴',
+    '2027-09-15': '추석',
+    '2027-09-16': '추석연휴',
+    '2027-10-03': '개천절',
+    '2027-10-04': '대체공휴일',
+    '2027-10-09': '한글날',
+    '2027-10-11': '대체공휴일',
+    '2027-12-25': '성탄절',
+    '2027-12-27': '대체공휴일'
+  };
 
-  let state = loadJSON(LS_DATA, defaultData());
-  normalizeState(state);
-  let cfg = Object.assign(defaultCfg(), loadJSON(LS_CFG, {}));
+  const EV_COLORS = ['#333333', '#e53935', '#fb8c00', '#c0a000', '#2e7d32', '#00897b', '#1e88e5', '#3949ab', '#7b1fa2', '#d81b60'];
 
-  const nowInit = new Date();
-  let curYear = nowInit.getFullYear();
-  let curMonth = nowInit.getMonth(); // 0..11
+  // === App State ===
+  let state = {
+    year: new Date().getFullYear(),
+    month: new Date().getMonth() + 1,
+    strokesByMonth: JSON.parse(localStorage.getItem('study_cal_strokes_v4') || '{}'),
+    checksByMonth: JSON.parse(localStorage.getItem('study_cal_checks_v12') || '{}'),
+    globalTodoStrokes: JSON.parse(localStorage.getItem('study_cal_todo_strokes_v19') || '[]'),
+    globalTodoChecks: JSON.parse(localStorage.getItem('study_cal_todo_checks_v19') || '[]'),
+    events: JSON.parse(localStorage.getItem('study_cal_events_v7') || '[]'),
+    todos: JSON.parse(localStorage.getItem('study_cal_todos_v17') || '[]'),
+    alarms: JSON.parse(localStorage.getItem('study_cal_alarms_v4') || '[]'),
+    notifiedKeys: new Set(JSON.parse(localStorage.getItem('study_cal_notified_v4') || '[]')),
+    apiKey: localStorage.getItem('study_cal_gemini_key') || localStorage.getItem('sc_pwa_gemini_key') || '',
+    gasUrl: localStorage.getItem('study_cal_gas_url_v11') || '',
+    updatedAt: parseInt(localStorage.getItem('study_cal_updated_at') || '0', 10),
+    fontSize: parseInt(localStorage.getItem('study_cal_font_size') || '11', 10),
+    penWidth: parseFloat(localStorage.getItem('study_cal_pen_width') || '1.4'),
+    hlWidth: parseFloat(localStorage.getItem('study_cal_hl_width') || '12.0'),
+    hlColor: localStorage.getItem('study_cal_hl_color') || '#ffeb3b',
+    tool: 'pen',
+    straightLine: false,
+    color: '#1e1e1e',
+    selectedEvColor: '#1e88e5'
+  };
 
-  // Drawing & Interaction State
-  let tool = 'pen'; // cursor | pen | line | hl | eraser | check
-  let color = '#1e1e1e';
-  let strokeWidth = 1.4;
-  let undoStack = [];
-  let redoStack = [];
-  const MAX_HISTORY = 35;
+  document.documentElement.style.setProperty('--ev-font', state.fontSize + 'px');
 
-  // Viewport Zoom / Pan State
-  let scale = 1, panX = 0, panY = 0;
-  const activeTouches = new Map();
-  let pinchStart = null;
+  const pad = n => String(n).padStart(2, '0');
+  const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`; };
+  const monthKey = () => `${state.year}-${pad(state.month)}`;
 
-  // Sync Engine State (Anti-Suspend)
-  let isDirty = false;
-  let isSyncing = false;
-  let debounceTimer = null;
-  let autoSyncTimer = null;
-  let backoffMs = 0;
-
-  // ===== Helpers =====
-  function loadJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch { return fallback; }
-  }
-  function normalizeState(d) {
-    if (!d.strokesByMonth || typeof d.strokesByMonth !== 'object') d.strokesByMonth = {};
-    if (!d.checksByMonth || typeof d.checksByMonth !== 'object') d.checksByMonth = {};
-    if (!Array.isArray(d.globalTodoStrokes)) d.globalTodoStrokes = [];
-    if (!Array.isArray(d.globalTodoChecks)) d.globalTodoChecks = [];
-    if (!Array.isArray(d.events)) d.events = [];
-    if (!Array.isArray(d.todos)) d.todos = [];
-    if (!Array.isArray(d.alarms)) d.alarms = [];
-    if (typeof d.updatedAt !== 'number') d.updatedAt = Date.now();
-  }
-  function ymKey(y = curYear, m = curMonth) {
-    return `${y}-${String(m + 1).padStart(2, '0')}`;
-  }
-  function fmtDate(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  function todayStr() { return fmtDate(new Date()); }
-  function uid(prefix) { return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
-  function escHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  let toastTimer = null;
-  function toast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
-  }
-
-  function saveLocal(markDirty = true) {
-    if (markDirty) {
-      state.updatedAt = Date.now();
-      isDirty = true;
+  // === Multi-Reminder (Day / Hour / Minute + Before / After) Engine ===
+  function normalizeRemObj(r) {
+    if (typeof r === 'number') {
+      if (r < 0) return null;
+      const d = Math.floor(r / 1440);
+      const h = Math.floor((r % 1440) / 60);
+      const m = r % 60;
+      return { d, h, m, dir: 'before' };
     }
-    try { localStorage.setItem(LS_DATA, JSON.stringify(state)); } catch (e) { toast('로컬 저장 공간 부족'); }
-    updateSyncUI();
-    if (markDirty && cfg.gasUrl) scheduleDebouncedPush();
+    if (!r || typeof r !== 'object') return null;
+    const d = Math.max(0, parseInt(r.d, 10) || 0);
+    const h = Math.max(0, parseInt(r.h, 10) || 0);
+    const m = Math.max(0, parseInt(r.m, 10) || 0);
+    const dir = (r.dir === 'after' && (d + h + m > 0)) ? 'after' : 'before';
+    return { d, h, m, dir };
   }
 
-  function pushHistory(target) {
-    const ym = ymKey();
-    const snap = target === 'todo'
-      ? { target, strokes: JSON.stringify(state.globalTodoStrokes), checks: JSON.stringify(state.globalTodoChecks) }
-      : { target, ym, strokes: JSON.stringify(state.strokesByMonth[ym] || []), checks: JSON.stringify(state.checksByMonth[ym] || []) };
-    undoStack.push(snap);
-    if (undoStack.length > MAX_HISTORY) undoStack.shift();
-    redoStack = [];
+  function getItemReminders(obj) {
+    if (!obj) return [{ d: 0, h: 0, m: 30, dir: 'before' }];
+    if (Array.isArray(obj.reminders)) {
+      return obj.reminders.map(normalizeRemObj).filter(Boolean);
+    }
+    if (typeof obj.reminder === 'number') {
+      if (obj.reminder < 0) return [];
+      const one = normalizeRemObj(obj.reminder);
+      return one ? [one] : [];
+    }
+    return [{ d: 0, h: 0, m: 30, dir: 'before' }];
   }
 
-  function applyHistory(fromStack, toStack) {
-    if (!fromStack.length) return;
-    const snap = fromStack.pop();
-    if (snap.target === 'todo') {
-      toStack.push({ target: 'todo', strokes: JSON.stringify(state.globalTodoStrokes), checks: JSON.stringify(state.globalTodoChecks) });
-      state.globalTodoStrokes = JSON.parse(snap.strokes);
-      state.globalTodoChecks = JSON.parse(snap.checks);
-      renderTodoVector();
+  function remSignature(r) {
+    const n = normalizeRemObj(r);
+    if (!n) return '';
+    return (n.d === 0 && n.h === 0 && n.m === 0) ? 'exact' : `${n.dir}_${n.d}_${n.h}_${n.m}`;
+  }
+
+  function formatOneReminder(r) {
+    const n = normalizeRemObj(r);
+    if (!n) return '알림 없음';
+    if (n.d === 0 && n.h === 0 && n.m === 0) return '정각';
+    const parts = [];
+    if (n.d > 0) parts.push(`${n.d}일`);
+    if (n.h > 0) parts.push(`${n.h}시간`);
+    if (n.m > 0) parts.push(`${n.m}분`);
+    return `${parts.join(' ')} ${n.dir === 'after' ? '후' : '전'}`;
+  }
+
+  function formatReminderList(obj) {
+    const list = getItemReminders(obj);
+    if (!list.length) return '알림 없음';
+    return list.map(formatOneReminder).join(', ');
+  }
+
+  function calcTriggerDate(dateStr, timeStr, rem) {
+    const startDt = new Date(`${dateStr}T${timeStr || '09:00'}:00`);
+    const n = normalizeRemObj(rem);
+    if (!n) return null;
+    const offsetMs = ((n.d * 1440) + (n.h * 60) + n.m) * 60000;
+    return new Date(n.dir === 'after' ? (startDt.getTime() + offsetMs) : (startDt.getTime() - offsetMs));
+  }
+
+  function renderRemBuilder(container, remArray, onChange) {
+    const addRem = (d, h, m, dir) => {
+      const obj = normalizeRemObj({ d, h, m, dir });
+      const sig = remSignature(obj);
+      if (!remArray.some(x => remSignature(x) === sig)) {
+        remArray.push(obj);
+        renderRemBuilder(container, remArray, onChange);
+        if (onChange) onChange();
+      }
+    };
+
+    const chipsHtml = remArray.length
+      ? remArray.map((r, idx) => `
+          <span class="rem-chip ${r.dir === 'after' ? 'after' : ''}">
+            ${formatOneReminder(r)}
+            <button type="button" data-rm-rem="${idx}" title="삭제">✕</button>
+          </span>`).join('')
+      : '<span style="font-size:11.5px; color:#888;">등록된 알림 없음 (아래에서 추가)</span>';
+
+    container.innerHTML = `
+      <div class="rem-chips">${chipsHtml}</div>
+      <div class="rem-dhm-row">
+        <input type="number" min="0" max="365" value="0" class="rb-d" /><span>일</span>
+        <input type="number" min="0" max="23" value="0" class="rb-h" /><span>시간</span>
+        <input type="number" min="0" max="59" value="30" class="rb-m" /><span>분</span>
+        <select class="rb-dir">
+          <option value="before" selected>전</option>
+          <option value="after">후</option>
+        </select>
+        <button type="button" class="t-btn accent rb-add" style="padding:3px 7px;">+ 추가</button>
+      </div>
+      <div class="rem-presets">
+        <button type="button" class="rem-preset-btn" data-pre="0,0,0,before">+ 정각</button>
+        <button type="button" class="rem-preset-btn" data-pre="0,0,30,before">+ 30분 전</button>
+        <button type="button" class="rem-preset-btn" data-pre="0,1,0,before">+ 1시간 전</button>
+        <button type="button" class="rem-preset-btn" data-pre="1,0,0,before">+ 1일 전</button>
+        <button type="button" class="rem-preset-btn" data-pre="1,0,0,after">+ 1일 후</button>
+        <button type="button" class="rem-preset-btn" data-pre="3,0,0,after">+ 3일 후</button>
+      </div>
+    `;
+
+    container.querySelectorAll('button[data-rm-rem]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        remArray.splice(parseInt(btn.dataset.rmRem, 10), 1);
+        renderRemBuilder(container, remArray, onChange);
+        if (onChange) onChange();
+      };
+    });
+    container.querySelector('.rb-add').onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const d = parseInt(container.querySelector('.rb-d').value, 10) || 0;
+      const h = parseInt(container.querySelector('.rb-h').value, 10) || 0;
+      const m = parseInt(container.querySelector('.rb-m').value, 10) || 0;
+      const dir = container.querySelector('.rb-dir').value;
+      addRem(d, h, m, dir);
+    };
+    container.querySelectorAll('.rem-preset-btn').forEach(btn => {
+      btn.onclick = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const [d, h, m, dir] = btn.dataset.pre.split(',');
+        addRem(parseInt(d, 10), parseInt(h, 10), parseInt(m, 10), dir);
+      };
+    });
+  }
+
+  function syncWidthUI() {
+    const slider = document.getElementById('penWidthSlider');
+    const valEl = document.getElementById('penWidthVal');
+    if (state.tool === 'highlighter') {
+      slider.min = '4.0'; slider.max = '28.0'; slider.step = '1.0';
+      slider.value = String(state.hlWidth);
+      valEl.textContent = state.hlWidth.toFixed(0);
     } else {
-      toStack.push({ target: 'cal', ym: snap.ym, strokes: JSON.stringify(state.strokesByMonth[snap.ym] || []), checks: JSON.stringify(state.checksByMonth[snap.ym] || []) });
-      state.strokesByMonth[snap.ym] = JSON.parse(snap.strokes);
-      state.checksByMonth[snap.ym] = JSON.parse(snap.checks);
-      renderCalVector();
+      slider.min = '0.4'; slider.max = '5.0'; slider.step = '0.1';
+      slider.value = String(state.penWidth);
+      valEl.textContent = state.penWidth.toFixed(1);
     }
-    saveLocal(true);
+  }
+  function setActiveWidth(val) {
+    if (state.tool === 'highlighter') {
+      const clamped = Math.round(Math.min(28.0, Math.max(4.0, val)));
+      state.hlWidth = clamped;
+      localStorage.setItem('study_cal_hl_width', String(clamped));
+    } else {
+      const clamped = Math.round(Math.min(5.0, Math.max(0.4, val)) * 10) / 10;
+      state.penWidth = clamped;
+      localStorage.setItem('study_cal_pen_width', String(clamped));
+    }
+    syncWidthUI();
+  }
+  syncWidthUI();
+
+  function setSyncPill(ok, text) {
+    const p = document.getElementById('syncPill');
+    p.textContent = text;
+    p.className = 'sync-pill' + (ok ? ' ok' : '');
   }
 
-  // ===== 2. Calendar Grid & Events Rendering =====
-  function occursOn(ev, dateStr) {
-    if (!ev.date) return false;
-    if (ev.endDate && ev.endDate >= ev.date) {
-      return dateStr >= ev.date && dateStr <= ev.endDate;
+  function saveLocal(skipPush = false) {
+    state.updatedAt = Date.now();
+    localStorage.setItem('study_cal_updated_at', String(state.updatedAt));
+    localStorage.setItem('study_cal_strokes_v4', JSON.stringify(state.strokesByMonth));
+    localStorage.setItem('study_cal_checks_v12', JSON.stringify(state.checksByMonth));
+    localStorage.setItem('study_cal_todo_strokes_v19', JSON.stringify(state.globalTodoStrokes));
+    localStorage.setItem('study_cal_todo_checks_v19', JSON.stringify(state.globalTodoChecks));
+    localStorage.setItem('study_cal_events_v7', JSON.stringify(state.events));
+    localStorage.setItem('study_cal_todos_v17', JSON.stringify(state.todos));
+    localStorage.setItem('study_cal_alarms_v4', JSON.stringify(state.alarms));
+    updateAlarmCount();
+    if (!skipPush) scheduleCloudPush();
+  }
+
+  // === Google Drive Auto-Sync via Google Apps Script ===
+  const GAS_SCRIPT_SOURCE = `const FILE_NAME = '공부달력_동기화.json';
+
+function getSyncFile() {
+  const files = DriveApp.getFilesByName(FILE_NAME);
+  return files.hasNext() ? files.next() : null;
+}
+
+function doGet(e) {
+  try {
+    const file = getSyncFile();
+    if (!file) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, data: null }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
-    if (dateStr < ev.date) return false;
-    if (dateStr === ev.date) return true;
+    const content = file.getBlob().getDataAsString('UTF-8');
+    const parsed = content ? JSON.parse(content) : null;
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, data: parsed }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const parsed = JSON.parse(body);
+    const jsonText = JSON.stringify(parsed);
+    const file = getSyncFile();
+    if (file) {
+      file.setContent(jsonText);
+    } else {
+      DriveApp.createFile(FILE_NAME, jsonText, MimeType.PLAIN_TEXT);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: parsed.updatedAt || Date.now() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+  let pushTimer = null;
+  let isSyncing = false;
+  let pendingPush = false;
+  let lastLocalEditAt = 0;
+
+  function scheduleCloudPush() {
+    if (!state.gasUrl) return;
+    lastLocalEditAt = Date.now();
+    clearTimeout(pushTimer);
+    setSyncPill(false, '저장 대기...');
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      cloudPush();
+    }, 2000);
+  }
+
+  async function cloudPush() {
+    if (!state.gasUrl) { setSyncPill(false, '로컬'); return; }
+    if (isSyncing) { pendingPush = true; return; }
+    isSyncing = true;
+    setSyncPill(false, '드라이브 저장 중...');
+    try {
+      const payload = {
+        updatedAt: state.updatedAt || Date.now(),
+        strokesByMonth: state.strokesByMonth,
+        checksByMonth: state.checksByMonth,
+        globalTodoStrokes: state.globalTodoStrokes,
+        globalTodoChecks: state.globalTodoChecks,
+        events: state.events,
+        todos: state.todos,
+        alarms: state.alarms
+      };
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const result = await res.json();
+      if (!result.ok) throw new Error(result.error || '저장 실패');
+      setSyncPill(true, '📁 자동 동기화됨');
+      document.getElementById('cloudStatusText').textContent = '✅ 구글 드라이브(공부달력_동기화.json)에 자동 저장 완료';
+    } catch (e) {
+      setSyncPill(false, '동기화 오류');
+      document.getElementById('cloudStatusText').textContent = '❌ 저장 실패: ' + e.message;
+    } finally {
+      isSyncing = false;
+      if (pendingPush) {
+        pendingPush = false;
+        scheduleCloudPush();
+      }
+    }
+  }
+
+  async function cloudPull(forceOverwrite = false, silent = false) {
+    if (!state.gasUrl) { if (!silent) setSyncPill(false, '로컬'); return; }
+    if (isSyncing) return;
+    // Do not interrupt active drawing or a pending local push
+    if (silent && (activeStroke || pushTimer)) return;
+    isSyncing = true;
+    if (!silent) setSyncPill(false, '드라이브 확인 중...');
+    try {
+      const sep = state.gasUrl.includes('?') ? '&' : '?';
+      const res = await fetch(state.gasUrl + sep + 't=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const result = await res.json();
+      if (!result.ok) throw new Error(result.error || '불러오기 실패');
+      const data = result.data;
+      if (!data) {
+        isSyncing = false;
+        await cloudPush();
+        return;
+      }
+      const remoteTime = data.updatedAt || 0;
+      if (forceOverwrite || remoteTime > state.updatedAt) {
+        // Avoid overwriting if user started drawing while fetch was in flight
+        if (silent && (activeStroke || pushTimer)) return;
+        state.strokesByMonth = data.strokesByMonth || {};
+        state.checksByMonth = data.checksByMonth || {};
+        state.globalTodoStrokes = Array.isArray(data.globalTodoStrokes) ? data.globalTodoStrokes : [];
+        state.globalTodoChecks = Array.isArray(data.globalTodoChecks) ? data.globalTodoChecks : [];
+        state.events = Array.isArray(data.events) ? data.events : [];
+        state.todos = Array.isArray(data.todos) ? data.todos : [];
+        state.alarms = Array.isArray(data.alarms) ? data.alarms : [];
+        state.updatedAt = remoteTime || Date.now();
+        localStorage.setItem('study_cal_updated_at', String(state.updatedAt));
+        localStorage.setItem('study_cal_strokes_v4', JSON.stringify(state.strokesByMonth));
+        localStorage.setItem('study_cal_checks_v12', JSON.stringify(state.checksByMonth));
+        localStorage.setItem('study_cal_todo_strokes_v19', JSON.stringify(state.globalTodoStrokes));
+        localStorage.setItem('study_cal_todo_checks_v19', JSON.stringify(state.globalTodoChecks));
+        localStorage.setItem('study_cal_events_v7', JSON.stringify(state.events));
+        localStorage.setItem('study_cal_todos_v17', JSON.stringify(state.todos));
+        localStorage.setItem('study_cal_alarms_v4', JSON.stringify(state.alarms));
+        updateAlarmCount();
+        renderCalendar();
+        setSyncPill(true, '📁 자동 동기화됨');
+      } else if (!silent && state.updatedAt > remoteTime) {
+        isSyncing = false;
+        await cloudPush();
+        return;
+      } else if (!silent) {
+        setSyncPill(true, '📁 자동 동기화됨');
+      }
+      if (!silent) {
+        document.getElementById('cloudStatusText').textContent = '✅ 구글 드라이브 최신 데이터 동기화 완료';
+      }
+    } catch (e) {
+      if (!silent) {
+        setSyncPill(false, '동기화 오류');
+        document.getElementById('cloudStatusText').textContent = '❌ 불러오기 실패: ' + e.message;
+      }
+    } finally {
+      isSyncing = false;
+      if (pendingPush) {
+        pendingPush = false;
+        scheduleCloudPush();
+      }
+    }
+  }
+
+  // Automatic 30-second background pull on other devices while app is visible (safe for 24/7 office tablet use)
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && state.gasUrl && !isSyncing && !activeStroke && !pushTimer) {
+      if (Date.now() - lastLocalEditAt > 3000) {
+        cloudPull(false, true);
+      }
+    }
+  }, 30000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.gasUrl) {
+      cloudPull(false, false);
+    }
+  });
+  window.addEventListener('online', () => {
+    if (state.gasUrl) cloudPull(false, false);
+  });
+
+  // === To-Do List in Left Memo Box ===
+  function renderTodos() {
+    const listEl = document.getElementById('todoList');
+    if (!listEl) return;
+    listEl.innerHTML = state.todos.map(td => `
+      <div class="todo-item ${td.done ? 'done' : ''}" data-tid="${td.id}">
+        <input type="checkbox" class="todo-chk" data-tid="${td.id}" ${td.done ? 'checked' : ''} />
+        <span class="todo-txt" data-tid="${td.id}">${escapeHtml(td.text)}</span>
+        <button type="button" class="todo-del" data-tdel="${td.id}">✕</button>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.todo-chk').forEach(chk => {
+      chk.onchange = (e) => {
+        e.stopPropagation();
+        const item = state.todos.find(x => x.id === chk.dataset.tid);
+        if (item) { item.done = chk.checked; saveLocal(); renderTodos(); }
+      };
+    });
+    listEl.querySelectorAll('.todo-txt').forEach(span => {
+      span.onclick = (e) => {
+        e.stopPropagation();
+        const item = state.todos.find(x => x.id === span.dataset.tid);
+        if (!item) return;
+        const next = prompt('할 일 수정:', item.text);
+        if (next !== null && next.trim()) {
+          item.text = next.trim();
+          saveLocal();
+          renderTodos();
+        }
+      };
+    });
+    listEl.querySelectorAll('.todo-del').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        state.todos = state.todos.filter(x => x.id !== btn.dataset.tdel);
+        saveLocal();
+        renderTodos();
+      };
+    });
+  }
+
+  function addTodoPrompt() {
+    const text = prompt('할 일 추가 (좌측 메모칸):');
+    if (text && text.trim()) {
+      state.todos.push({ id: 'td_' + Date.now(), text: text.trim(), done: false });
+      saveLocal();
+      renderTodos();
+    }
+  }
+  document.getElementById('addTodoBtn').onclick = (e) => { e.stopPropagation(); addTodoPrompt(); };
+
+  function shiftDateStr(dateStr, days) {
+    const base = new Date((dateStr || todayStr()) + 'T00:00:00');
+    base.setDate(base.getDate() + days);
+    return `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}`;
+  }
+
+  function calcDdayLabel(targetDateStr) {
+    const now = new Date(todayStr() + 'T00:00:00');
+    const tgt = new Date(targetDateStr + 'T00:00:00');
+    const diff = Math.round((tgt - now) / 86400000);
+    if (diff === 0) return 'D-Day';
+    return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+  }
+
+  function eventOccursOn(ev, ds) {
+    if (!ev || !ev.date) return false;
+    if (ev.date === ds) return true;
+    // Continuous multi-day event
+    if (ev.endDate && ev.endDate >= ev.date && ds >= ev.date && ds <= ev.endDate) return true;
+    // Recurring event
     const rep = ev.repeat || 'none';
+    if (rep === 'none' || ds < ev.date) return false;
+    const dObj = new Date(ds + 'T00:00:00');
+    const sObj = new Date(ev.date + 'T00:00:00');
     if (rep === 'daily') return true;
-    const d = new Date(dateStr + 'T12:00:00Z');
-    const s = new Date(ev.date + 'T12:00:00Z');
-    if (rep === 'weekdays') { const w = d.getUTCDay(); return w >= 1 && w <= 5; }
-    if (rep === 'weekly') return d.getUTCDay() === s.getUTCDay();
-    if (rep === 'monthly') return d.getUTCDate() === s.getUTCDate();
+    if (rep === 'weekdays') { const dow = dObj.getDay(); return dow >= 1 && dow <= 5; }
+    if (rep === 'weekly') return dObj.getDay() === sObj.getDay();
+    if (rep === 'monthly') return dObj.getDate() === sObj.getDate();
     return false;
   }
 
+  // === Render Exact PDF Calendar Grid + Typed Events ===
   function renderCalendar() {
-    document.getElementById('monthLabel').textContent = `${curYear}.${String(curMonth + 1).padStart(2, '0')}`;
+    renderTodos();
+    document.getElementById('bigMonth').textContent = String(state.month);
+    document.getElementById('yearMonthLabel').textContent = `${state.year}.${pad(state.month)}`;
+
     const grid = document.getElementById('calGrid');
-    grid.innerHTML = '';
+    const firstDay = new Date(state.year, state.month - 1, 1);
+    const startDow = firstDay.getDay();
+    const daysInMonth = new Date(state.year, state.month, 0).getDate();
+    const startDate = new Date(state.year, state.month - 1, 1 - startDow);
 
-    const first = new Date(curYear, curMonth, 1);
-    const startDow = first.getDay();
-    const startDate = new Date(curYear, curMonth, 1 - startDow);
-    const tStr = todayStr();
+    const totalNeeded = startDow + daysInMonth;
+    const row6DayCount = totalNeeded > 35 ? (totalNeeded - 35) : 0;
 
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < 42; i++) {
+    let html = '';
+    for (let i = 0; i < 35; i++) {
       const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
-      const dStr = fmtDate(d);
-      const cell = document.createElement('div');
-      cell.className = 'day-cell';
-      if (d.getMonth() !== curMonth) cell.classList.add('other-month');
-      if (dStr === tStr) cell.classList.add('today');
-      if (d.getDay() === 0) cell.classList.add('sun');
-      if (d.getDay() === 6) cell.classList.add('sat');
-      cell.dataset.date = dStr;
-
-      const head = document.createElement('div');
-      head.className = 'day-head';
-      const num = document.createElement('span');
-      num.className = 'day-num';
-      num.textContent = d.getDate();
-      const addBtn = document.createElement('button');
-      addBtn.className = 'day-add-btn';
-      addBtn.textContent = '+';
-      addBtn.title = `${dStr} 일정 추가`;
-      addBtn.onclick = (e) => { e.stopPropagation(); openEventModal(null, dStr); };
-      head.append(num, addBtn);
-      cell.appendChild(head);
-
-      const evWrap = document.createElement('div');
-      evWrap.className = 'day-events';
-      const dayEvs = state.events.filter(ev => occursOn(ev, dStr))
-        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
-      dayEvs.forEach(ev => {
-        const pill = document.createElement('div');
-        pill.className = 'ev-pill' + (ev.done ? ' done' : '') + (ev.endDate ? ' span' : '');
-        if (ev.color) pill.style.borderLeftColor = ev.color;
-        pill.innerHTML = (ev.time ? `<span class="ev-time">${escHtml(ev.time)}</span>` : '') +
-          `<span>${escHtml(ev.title)}</span>`;
-        pill.onclick = (e) => { e.stopPropagation(); openEventModal(ev); };
-        evWrap.appendChild(pill);
-      });
-
-      cell.appendChild(evWrap);
-      frag.appendChild(cell);
+      html += buildDayCell(d, false);
     }
-    grid.appendChild(frag);
-    renderCalVector();
-    renderAlarmsAndDday();
-  }
-
-  // ===== 3. SVG Vector Drawing Engine (Sharp at Any Zoom, Ultra-Low RAM) =====
-  function strokeToPathD(st) {
-    const pts = st.pts;
-    if (!pts || !pts.length) return '';
-    if (st.straight && pts.length >= 2) {
-      const a = pts[0], b = pts[pts.length - 1];
-      return `M ${(a[0]*1000).toFixed(1)} ${(a[1]*1000).toFixed(1)} L ${(b[0]*1000).toFixed(1)} ${(b[1]*1000).toFixed(1)}`;
+    for (let i = 0; i < row6DayCount; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 35 + i);
+      html += buildDayCell(d, true);
     }
-    if (pts.length === 1) {
-      const x = (pts[0][0]*1000).toFixed(1), y = (pts[0][1]*1000).toFixed(1);
-      return `M ${x} ${y} L ${x} ${y}`;
-    }
-    let d = `M ${(pts[0][0]*1000).toFixed(1)} ${(pts[0][1]*1000).toFixed(1)}`;
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = ((pts[i][0] + pts[i+1][0]) * 500).toFixed(1);
-      const my = ((pts[i][1] + pts[i+1][1]) * 500).toFixed(1);
-      d += ` Q ${(pts[i][0]*1000).toFixed(1)} ${(pts[i][1]*1000).toFixed(1)} ${mx} ${my}`;
-    }
-    const last = pts[pts.length - 1];
-    d += ` L ${(last[0]*1000).toFixed(1)} ${(last[1]*1000).toFixed(1)}`;
-    return d;
-  }
+    const noteSpan = 7 - row6DayCount;
+    html += `<div class="note-cell" style="grid-column: span ${noteSpan};">note</div>`;
 
-  function makeSvgPath(st) {
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', strokeToPathD(st));
-    p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', st.color || '#1e1e1e');
-    p.setAttribute('stroke-width', String(st.hl ? (st.w || 1.4) * 5.2 : (st.w || 1.4) * 1.15));
-    p.setAttribute('stroke-linecap', 'round');
-    p.setAttribute('stroke-linejoin', 'round');
-    p.setAttribute('vector-effect', 'non-scaling-stroke');
-    if (st.hl) p.setAttribute('stroke-opacity', '0.32');
-    return p;
-  }
+    grid.innerHTML = html;
 
-  function renderVectorLayer(svgEl, checksEl, strokes, checks, target) {
-    svgEl.innerHTML = '';
-    const frag = document.createDocumentFragment();
-    strokes.forEach(st => frag.appendChild(makeSvgPath(st)));
-    svgEl.appendChild(frag);
-
-    checksEl.innerHTML = '';
-    checks.forEach((ck, idx) => {
-      const el = document.createElement('div');
-      el.className = 'hw-check' + (ck.checked ? ' checked' : '');
-      el.style.left = (ck.x * 100) + '%';
-      el.style.top = (ck.y * 100) + '%';
-      el.textContent = ck.checked ? '✓' : '';
-      el.onclick = (e) => {
+    grid.querySelectorAll('.ink-alarm-badge').forEach(badge => {
+      badge.onclick = (e) => {
         e.stopPropagation();
-        if (tool === 'eraser') {
-          pushHistory(target);
-          checks.splice(idx, 1);
-          renderVectorLayer(svgEl, checksEl, strokes, checks, target);
-          saveLocal(true);
-        } else {
-          ck.checked = !ck.checked;
-          el.classList.toggle('checked', ck.checked);
-          el.textContent = ck.checked ? '✓' : '';
-          saveLocal(true);
+        openDateAlarms(badge.dataset.alarmDate);
+      };
+    });
+    grid.querySelectorAll('.day-cell').forEach(cell => {
+      cell.onclick = (e) => {
+        if (state.tool !== 'type') return;
+        if (e.target.closest('.ev-item') || e.target.closest('.ink-alarm-badge')) return;
+        openEventModal(null, cell.dataset.date);
+      };
+    });
+    grid.querySelectorAll('.ev-chk').forEach(chk => {
+      chk.onclick = (e) => {
+        e.stopPropagation();
+        const ev = state.events.find(x => x.id === chk.dataset.id);
+        if (ev) {
+          ev.done = chk.checked;
+          state.alarms.forEach(a => { if (a.linkedEvId === ev.id) a.done = ev.done; });
+          saveLocal();
+          renderCalendar();
         }
       };
-      checksEl.appendChild(el);
     });
-  }
-
-  function renderCalVector() {
-    const ym = ymKey();
-    if (!state.strokesByMonth[ym]) state.strokesByMonth[ym] = [];
-    if (!state.checksByMonth[ym]) state.checksByMonth[ym] = [];
-    renderVectorLayer(
-      document.getElementById('calSvg'),
-      document.getElementById('calChecks'),
-      state.strokesByMonth[ym],
-      state.checksByMonth[ym],
-      'cal'
-    );
-  }
-
-  function renderTodoVector() {
-    renderVectorLayer(
-      document.getElementById('todoSvg'),
-      document.getElementById('todoChecks'),
-      state.globalTodoStrokes,
-      state.globalTodoChecks,
-      'todo'
-    );
-  }
-
-  function attachDrawing(svgEl, getStore, target) {
-    let drawing = false;
-    let curStroke = null;
-    let curPathEl = null;
-    let activePointerId = null;
-    let eraseMode = false;
-
-    function normPt(e) {
-      const rect = svgEl.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-      return [Number(x.toFixed(4)), Number(y.toFixed(4))];
-    }
-
-    function eraseAt(pt) {
-      const { strokes, checks } = getStore();
-      const thr = 0.018;
-      let removed = false;
-      for (let i = strokes.length - 1; i >= 0; i--) {
-        const pts = strokes[i].pts || [];
-        if (pts.some(p => Math.hypot(p[0] - pt[0], p[1] - pt[1]) < thr)) {
-          strokes.splice(i, 1);
-          removed = true;
-        }
-      }
-      for (let i = checks.length - 1; i >= 0; i--) {
-        if (Math.hypot(checks[i].x - pt[0], checks[i].y - pt[1]) < 0.022) {
-          checks.splice(i, 1);
-          removed = true;
-        }
-      }
-      if (removed) {
-        if (target === 'todo') renderTodoVector(); else renderCalVector();
-      }
-      return removed;
-    }
-
-    svgEl.addEventListener('pointerdown', (e) => {
-      if (tool === 'cursor') return;
-      // S-Pen Palm Rejection
-      if (cfg.penOnly && e.pointerType === 'touch') return;
-      if (activeTouches.size >= 2) return;
-
-      const isSPenEraser = (e.pointerType === 'pen' && (e.buttons === 32 || e.button === 5 || e.button === 2));
-      const effTool = isSPenEraser ? 'eraser' : tool;
-
-      const pt = normPt(e);
-      if (effTool === 'check') {
-        e.preventDefault();
-        pushHistory(target);
-        getStore().checks.push({ id: uid('ck'), x: pt[0], y: pt[1], checked: false });
-        if (target === 'todo') renderTodoVector(); else renderCalVector();
-        saveLocal(true);
-        return;
-      }
-
-      e.preventDefault();
-      svgEl.setPointerCapture(e.pointerId);
-      activePointerId = e.pointerId;
-      drawing = true;
-
-      if (effTool === 'eraser') {
-        eraseMode = true;
-        pushHistory(target);
-        eraseAt(pt);
-        return;
-      }
-
-      eraseMode = false;
-      pushHistory(target);
-      curStroke = {
-        color: color,
-        w: strokeWidth,
-        hl: effTool === 'hl',
-        straight: effTool === 'line',
-        pts: [pt]
+    grid.querySelectorAll('.ev-item').forEach(item => {
+      item.onclick = (e) => {
+        if (e.target.classList.contains('ev-chk')) return;
+        e.stopPropagation();
+        const ev = state.events.find(x => x.id === item.dataset.id);
+        if (ev) openEventModal(ev);
       };
-      curPathEl = makeSvgPath(curStroke);
-      svgEl.appendChild(curPathEl);
     });
 
-    svgEl.addEventListener('pointermove', (e) => {
-      if (!drawing || e.pointerId !== activePointerId) return;
-      if (activeTouches.size >= 2) { finishStroke(true); return; }
-      e.preventDefault();
-      const pt = normPt(e);
-      if (eraseMode) {
-        eraseAt(pt);
-        return;
-      }
-      const pts = curStroke.pts;
-      if (curStroke.straight) {
-        if (pts.length === 1) pts.push(pt);
-        else pts[1] = pt;
-      } else {
-        const prev = pts[pts.length - 1];
-        // Point thinning to keep JSON lean and fast
-        if (Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) < 0.0018) return;
-        pts.push(pt);
-      }
-      curPathEl.setAttribute('d', strokeToPathD(curStroke));
-    });
-
-    function finishStroke(cancel = false) {
-      if (!drawing) return;
-      drawing = false;
-      activePointerId = null;
-      if (eraseMode) {
-        eraseMode = false;
-        saveLocal(true);
-        return;
-      }
-      if (cancel || !curStroke) {
-        if (curPathEl) curPathEl.remove();
-      } else {
-        getStore().strokes.push(curStroke);
-        saveLocal(true);
-      }
-      curStroke = null;
-      curPathEl = null;
-    }
-
-    svgEl.addEventListener('pointerup', (e) => { if (e.pointerId === activePointerId) finishStroke(false); });
-    svgEl.addEventListener('pointercancel', () => finishStroke(true));
+    resizeCanvas();
   }
 
-  attachDrawing(document.getElementById('calSvg'), () => {
-    const ym = ymKey();
-    if (!state.strokesByMonth[ym]) state.strokesByMonth[ym] = [];
-    if (!state.checksByMonth[ym]) state.checksByMonth[ym] = [];
-    return { strokes: state.strokesByMonth[ym], checks: state.checksByMonth[ym] };
-  }, 'cal');
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
 
-  attachDrawing(document.getElementById('todoSvg'), () => ({
-    strokes: state.globalTodoStrokes,
-    checks: state.globalTodoChecks
-  }), 'todo');
+  function buildDayCell(d, isLastRow) {
+    const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+    const ds = `${y}-${pad(m)}-${pad(day)}`;
+    const isOther = (m !== state.month);
+    const dow = d.getDay();
+    let holiday = HOLIDAYS[ds] || '';
+    if (state.year === 2026 && state.month === 12 && ds === '2027-01-01') holiday = '새해';
+    const isToday = (ds === todayStr());
+    const cls = [
+      'day-cell',
+      isToday ? 'is-today' : '',
+      isOther ? 'other' : '',
+      dow === 0 ? 'sun' : '',
+      dow === 6 ? 'sat' : '',
+      holiday ? 'holiday' : '',
+      isLastRow ? 'last-row' : '',
+      state.tool === 'type' ? 'typing-hover' : ''
+    ].filter(Boolean).join(' ');
 
-  // ===== 4. Pinch-Zoom & Pan on Calendar Viewport =====
-  const vp = document.getElementById('calViewport');
-  const stage = document.getElementById('calStage');
+    const dayEvs = state.events
+      .filter(e => eventOccursOn(e, ds))
+      .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+    const evHtml = dayEvs.map(ev => {
+      const isSpan = ev.endDate && ev.endDate > ev.date;
+      const spanPrefix = isSpan ? (ds === ev.date ? '▶' : (ds === ev.endDate ? '◀' : '─')) : '';
+      const ddayHtml = (ev.dday && ds === ev.date) ? `<span class="dday-tag">${calcDdayLabel(ev.date)}</span>` : '';
+      const repMark = (ev.repeat && ev.repeat !== 'none') ? '🔁' : '';
+      return `
+      <div class="ev-item ${ev.done ? 'done' : ''}" style="background:${ev.color || '#1e88e5'};" data-id="${ev.id}">
+        <input type="checkbox" class="ev-chk" data-id="${ev.id}" ${ev.done ? 'checked' : ''} />
+        <span class="ev-txt">${ddayHtml}${spanPrefix}${repMark}${ev.time ? ev.time + ' ' : ''}${escapeHtml(ev.title)}</span>
+      </div>`;
+    }).join('');
+
+    const inkAlarms = state.alarms.filter(a => a.date === ds && !a.linkedEvId && !a.done);
+    const badgeHtml = inkAlarms.length
+      ? `<span class="ink-alarm-badge" data-alarm-date="${ds}" title="손글씨 알림 수정">🔔${inkAlarms.length > 1 ? inkAlarms.length : ''}</span>`
+      : '';
+
+    return `<div class="${cls}" data-date="${ds}">
+      <div class="day-top-row">
+        <span class="day-label">${day}${holiday ? ' ' + holiday : ''}</span>
+        ${badgeHtml}
+      </div>
+      ${evHtml}
+    </div>`;
+  }
+
+  // === Typed Event Modal ===
+  function renderEvColorPalette(selectedColor) {
+    state.selectedEvColor = selectedColor || '#1e88e5';
+    const pal = document.getElementById('evColorPalette');
+    pal.innerHTML = EV_COLORS.map(c => `
+      <span class="color-dot ${c.toLowerCase() === state.selectedEvColor.toLowerCase() ? 'selected' : ''}" data-evc="${c}" style="background:${c}; width:22px; height:22px;"></span>
+    `).join('') + `<label class="color-picker-wrap" style="width:22px;height:22px;" title="직접 선택"><input id="evCustomColor" type="color" value="${state.selectedEvColor}" /></label>`;
+
+    pal.querySelectorAll('.color-dot').forEach(dot => {
+      dot.onclick = () => renderEvColorPalette(dot.dataset.evc);
+    });
+    const customInp = document.getElementById('evCustomColor');
+    if (customInp) {
+      customInp.oninput = (e) => {
+        state.selectedEvColor = e.target.value;
+        pal.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+      };
+    }
+  }
+
+  let editingEvReminders = [];
+  function openEventModal(ev = null, defaultDate = todayStr()) {
+    document.getElementById('evModalTitle').textContent = ev ? '⌨️ 일정 수정' : '⌨️ 일정 등록';
+    document.getElementById('evId').value = ev ? ev.id : '';
+    document.getElementById('evTitle').value = ev ? ev.title : '';
+    document.getElementById('evDate').value = ev ? ev.date : defaultDate;
+    document.getElementById('evEndDate').value = ev ? (ev.endDate || '') : '';
+    document.getElementById('evTime').value = ev ? (ev.time || '') : '';
+    document.getElementById('evRepeat').value = ev ? (ev.repeat || 'none') : 'none';
+    editingEvReminders = ev ? getItemReminders(ev).map(x => ({ ...x })) : [{ d: 0, h: 0, m: 30, dir: 'before' }];
+    renderRemBuilder(document.getElementById('evRemBuilder'), editingEvReminders);
+    document.getElementById('evDone').checked = ev ? !!ev.done : false;
+    document.getElementById('evDday').checked = ev ? !!ev.dday : false;
+    document.getElementById('delEvBtn').style.display = ev ? 'inline-flex' : 'none';
+    document.getElementById('dupEvBtn').style.display = ev ? 'inline-flex' : 'none';
+    renderEvColorPalette(ev ? (ev.color || '#1e88e5') : state.color);
+    document.getElementById('eventModal').classList.add('open');
+    setTimeout(() => document.getElementById('evTitle').focus(), 40);
+  }
+
+  document.getElementById('closeEvModal').onclick = () => document.getElementById('eventModal').classList.remove('open');
+  document.getElementById('cancelEvBtn').onclick = () => document.getElementById('eventModal').classList.remove('open');
+  document.getElementById('saveEvBtn').onclick = () => {
+    const title = document.getElementById('evTitle').value.trim();
+    if (!title) return alert('일정 내용을 입력해 주세요.');
+    const id = document.getElementById('evId').value || ('ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,6));
+    const date = document.getElementById('evDate').value || todayStr();
+    let endDate = document.getElementById('evEndDate').value || '';
+    if (endDate && endDate < date) endDate = '';
+    const time = document.getElementById('evTime').value || '';
+    const repeat = document.getElementById('evRepeat').value || 'none';
+    const reminders = editingEvReminders.map(x => ({ ...x }));
+    const done = document.getElementById('evDone').checked;
+    const dday = document.getElementById('evDday').checked;
+    const item = { id, title, date, endDate, time, repeat, reminders, done, dday, color: state.selectedEvColor };
+
+    const idx = state.events.findIndex(x => x.id === id);
+    if (idx >= 0) state.events[idx] = item;
+    else state.events.push(item);
+
+    state.alarms = state.alarms.filter(a => a.linkedEvId !== id);
+    if (reminders.length > 0 && !done) {
+      state.alarms.push({
+        id: 'al_' + id,
+        linkedEvId: id,
+        date,
+        repeat,
+        time: time || '09:00',
+        title,
+        reminders,
+        done: false
+      });
+    }
+    saveLocal();
+    document.getElementById('eventModal').classList.remove('open');
+    renderCalendar();
+  };
+
+  document.querySelectorAll('.shift-btn[data-shift]').forEach(btn => {
+    btn.onclick = () => {
+      const delta = parseInt(btn.dataset.shift, 10);
+      const curStart = document.getElementById('evDate').value || todayStr();
+      document.getElementById('evDate').value = shiftDateStr(curStart, delta);
+      const curEnd = document.getElementById('evEndDate').value;
+      if (curEnd) document.getElementById('evEndDate').value = shiftDateStr(curEnd, delta);
+    };
+  });
+  document.getElementById('clearEndDateBtn').onclick = () => {
+    document.getElementById('evEndDate').value = '';
+  };
+  document.getElementById('dupEvBtn').onclick = () => {
+    document.getElementById('evId').value = '';
+    document.getElementById('evModalTitle').textContent = '⌨️ 일정 복제 등록';
+    document.getElementById('delEvBtn').style.display = 'none';
+    document.getElementById('dupEvBtn').style.display = 'none';
+    const curStart = document.getElementById('evDate').value || todayStr();
+    document.getElementById('evDate').value = shiftDateStr(curStart, 1);
+    const curEnd = document.getElementById('evEndDate').value;
+    if (curEnd) document.getElementById('evEndDate').value = shiftDateStr(curEnd, 1);
+  };
+
+  document.getElementById('delEvBtn').onclick = () => {
+    const id = document.getElementById('evId').value;
+    state.events = state.events.filter(x => x.id !== id);
+    state.alarms = state.alarms.filter(a => a.linkedEvId !== id);
+    saveLocal();
+    document.getElementById('eventModal').classList.remove('open');
+    renderCalendar();
+  };
+
+  // === Vector SVG Ink Layer (Razor-Sharp at Any Zoom Level) ===
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SVG_W = 1680;
+  const SVG_H = 1000;
+  const canvas = document.getElementById('inkCanvas');
+  const svgHlLayer = document.getElementById('svgHlLayer');
+  const svgPenLayer = document.getElementById('svgPenLayer');
+  const svgCheckLayer = document.getElementById('svgCheckLayer');
+  let activeStroke = null;
+  let activeStrokeEl = null;
+  let penBarrelHeld = false;
+
+  canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); return false; });
+  canvas.addEventListener('auxclick', (e) => { e.preventDefault(); return false; });
+
+  function hasEraserButton(e) {
+    if (e.pointerType === 'eraser') return true;
+    if (e.pointerType !== 'pen') return false;
+    return (e.buttons & 32) !== 0 || (e.buttons & 2) !== 0 || e.button === 5 || e.button === 2;
+  }
+
+  function setErasingHighlight(on) {
+    document.getElementById('eraserToolBtn').classList.toggle('erasing-now', on);
+  }
+
+  function currentStrokes() {
+    const k = monthKey();
+    if (!state.strokesByMonth[k]) state.strokesByMonth[k] = [];
+    return state.strokesByMonth[k];
+  }
+  function currentChecks() {
+    const k = monthKey();
+    if (!state.checksByMonth[k]) state.checksByMonth[k] = [];
+    return state.checksByMonth[k];
+  }
+
+  // === Two-Finger Pinch Zoom & Pan ===
+  const sheetWrapper = document.querySelector('.sheet-wrapper');
+  const plannerSheet = document.getElementById('plannerSheet');
+  let zoom = 1, panX = 0, panY = 0;
+  const activeTouches = new Map();
+  let isPinching = false;
+  let pinchStartDist = 0, pinchStartZoom = 1;
+  let pinchStartMidX = 0, pinchStartMidY = 0;
+  let pinchStartPanX = 0, pinchStartPanY = 0;
+
+  const SHEET_ASPECT_RATIO = SVG_W / SVG_H; // 1.68 = 16:10 tablet full-width minus top toolbar (zero side margins)
+  let sheetBaseX = 0, sheetBaseY = 0, sheetBaseW = 0, sheetBaseH = 0;
+
+  function fitSheetToRatio() {
+    const availW = Math.max(120, sheetWrapper.clientWidth);
+    const availH = Math.max(80, sheetWrapper.clientHeight);
+    let w, h;
+    if (availW / availH > SHEET_ASPECT_RATIO) {
+      h = availH;
+      w = Math.round(h * SHEET_ASPECT_RATIO);
+    } else {
+      w = availW;
+      h = Math.round(w / SHEET_ASPECT_RATIO);
+    }
+    sheetBaseW = w;
+    sheetBaseH = h;
+    sheetBaseX = (sheetWrapper.clientWidth - w) / 2;
+    sheetBaseY = (sheetWrapper.clientHeight - h) / 2;
+    plannerSheet.style.width = w + 'px';
+    plannerSheet.style.height = h + 'px';
+    const uiScale = Math.max(0.42, Math.min(1.15, w / 1100));
+    document.documentElement.style.setProperty('--sheet-scale', uiScale.toFixed(3));
+  }
 
   function applyTransform() {
-    const vw = vp.clientWidth, vh = vp.clientHeight;
-    scale = Math.max(1, Math.min(3.5, scale));
-    const minX = vw - vw * scale;
-    const minY = vh - vh * scale;
-    panX = Math.min(0, Math.max(minX, panX));
-    panY = Math.min(0, Math.max(minY, panY));
-    stage.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
-    document.getElementById('zoomLabel').textContent = Math.round(scale * 100) + '%';
+    const wrapW = sheetWrapper.clientWidth;
+    const wrapH = sheetWrapper.clientHeight;
+    const sw = sheetBaseW || plannerSheet.clientWidth;
+    const sh = sheetBaseH || plannerSheet.clientHeight;
+    const bx = (wrapW - sw) / 2;
+    const by = (wrapH - sh) / 2;
+    zoom = Math.min(4.0, Math.max(1.0, zoom));
+    if (zoom <= 1.01) {
+      zoom = 1; panX = 0; panY = 0;
+    } else {
+      const scaledW = sw * zoom;
+      const scaledH = sh * zoom;
+      if (scaledW <= wrapW) {
+        panX = (wrapW - scaledW) / 2 - bx;
+      } else {
+        panX = Math.min(-bx, Math.max(wrapW - scaledW - bx, panX));
+      }
+      if (scaledH <= wrapH) {
+        panY = (wrapH - scaledH) / 2 - by;
+      } else {
+        panY = Math.min(-by, Math.max(wrapH - scaledH - by, panY));
+      }
+    }
+    plannerSheet.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    const zBtn = document.getElementById('zoomResetBtn');
+    if (zoom > 1.01) {
+      zBtn.style.display = 'inline-flex';
+      zBtn.textContent = `🔍 ${Math.round(zoom * 100)}%`;
+    } else {
+      zBtn.style.display = 'none';
+    }
   }
+  document.getElementById('zoomResetBtn').onclick = () => { zoom = 1; panX = 0; panY = 0; applyTransform(); };
 
-  vp.addEventListener('pointerdown', (e) => {
+  let oneTouchStartX = 0, oneTouchStartY = 0, oneTouchStartTime = 0, oneTouchWasSingle = false;
+  let lastTwoTapTime = 0;
+  let twoFingerStartX = 0, twoFingerStartY = 0, twoFingerStartTime = 0, twoFingerMoved = false;
+
+  sheetWrapper.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;
     activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activeTouches.size === 2) {
-      const [a, b] = Array.from(activeTouches.values());
-      pinchStart = {
-        dist: Math.hypot(b.x - a.x, b.y - a.y),
-        midX: (a.x + b.x) / 2,
-        midY: (a.y + b.y) / 2,
-        scale, panX, panY
-      };
+    if (activeTouches.size === 1) {
+      oneTouchStartX = e.clientX;
+      oneTouchStartY = e.clientY;
+      oneTouchStartTime = Date.now();
+      oneTouchWasSingle = true;
+    } else if (activeTouches.size === 2) {
+      oneTouchWasSingle = false;
+      if (activeStroke && !activeStroke.erasing) {
+        const list = currentStrokes();
+        if (list.length && list[list.length - 1] === activeStroke && activeStroke.pts.length < 8) {
+          list.pop();
+          redrawCanvas();
+        }
+      }
+      activeStroke = null;
+      activeStrokeEl = null;
+      isPinching = true;
+      const pts = [...activeTouches.values()];
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartZoom = zoom;
+      const wrapRect = sheetWrapper.getBoundingClientRect();
+      pinchStartMidX = (pts[0].x + pts[1].x) / 2 - wrapRect.left - sheetBaseX;
+      pinchStartMidY = (pts[0].y + pts[1].y) / 2 - wrapRect.top - sheetBaseY;
+      pinchStartPanX = panX;
+      pinchStartPanY = panY;
+      twoFingerStartX = (pts[0].x + pts[1].x) / 2;
+      twoFingerStartY = (pts[0].y + pts[1].y) / 2;
+      twoFingerStartTime = Date.now();
+      twoFingerMoved = false;
     }
   }, true);
 
-  vp.addEventListener('pointermove', (e) => {
+  sheetWrapper.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'touch' || !activeTouches.has(e.pointerId)) return;
     activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activeTouches.size === 2 && pinchStart) {
-      const [a, b] = Array.from(activeTouches.values());
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
-      const midX = (a.x + b.x) / 2;
-      const midY = (a.y + b.y) / 2;
-      const rect = vp.getBoundingClientRect();
-      const newScale = Math.max(1, Math.min(3.5, pinchStart.scale * (dist / Math.max(10, pinchStart.dist))));
-      const ratio = newScale / pinchStart.scale;
-      const ox = pinchStart.midX - rect.left;
-      const oy = pinchStart.midY - rect.top;
-      panX = (midX - rect.left) - (ox - pinchStart.panX) * ratio;
-      panY = (midY - rect.top) - (oy - pinchStart.panY) * ratio;
-      scale = newScale;
+    if (isPinching && activeTouches.size === 2) {
+      e.preventDefault();
+      const pts = [...activeTouches.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const wrapRect = sheetWrapper.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - wrapRect.left - sheetBaseX;
+      const midY = (pts[0].y + pts[1].y) / 2 - wrapRect.top - sheetBaseY;
+
+      if (Math.hypot(midX - pinchStartMidX, midY - pinchStartMidY) > 14 || Math.abs(dist - pinchStartDist) > 16) {
+        twoFingerMoved = true;
+      }
+      const newZoom = Math.min(4.0, Math.max(1.0, pinchStartZoom * (dist / pinchStartDist)));
+      const ratio = newZoom / pinchStartZoom;
+      panX = midX - (pinchStartMidX - pinchStartPanX) * ratio;
+      panY = midY - (pinchStartMidY - pinchStartPanY) * ratio;
+      zoom = newZoom;
       applyTransform();
     }
   }, true);
 
-  function endTouch(e) {
+  const undoStack = [];
+  function isPointInMemoBox(clientX, clientY) {
+    const box = document.getElementById('memoBox');
+    if (!box) return false;
+    const r = box.getBoundingClientRect();
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function triggerUndo() {
+    const last = undoStack.pop();
+    if (last === 'todo' && state.globalTodoStrokes.length) {
+      state.globalTodoStrokes.pop();
+    } else {
+      const list = currentStrokes();
+      if (list.length) list.pop();
+      else if (state.globalTodoStrokes.length) state.globalTodoStrokes.pop();
+      else return;
+    }
+    redrawCanvas();
+    saveLocal();
+  }
+
+  function changeMonth(delta) {
+    state.month += delta;
+    if (state.month < 1) { state.month = 12; state.year--; }
+    if (state.month > 12) { state.month = 1; state.year++; }
+    zoom = 1; panX = 0; panY = 0;
+    applyTransform();
+    renderCalendar();
+  }
+
+  function releaseTouch(e) {
+    if (e.pointerType !== 'touch') return;
+    const wasTwo = activeTouches.size === 2;
+    const wasOne = activeTouches.size === 1 && oneTouchWasSingle && !isPinching;
     activeTouches.delete(e.pointerId);
-    if (activeTouches.size < 2) pinchStart = null;
-  }
-  vp.addEventListener('pointerup', endTouch, true);
-  vp.addEventListener('pointercancel', endTouch, true);
 
-  document.getElementById('btnZoomIn').onclick = () => { scale += 0.25; applyTransform(); };
-  document.getElementById('btnZoomOut').onclick = () => { scale -= 0.25; applyTransform(); };
-  document.getElementById('btnZoomReset').onclick = () => { scale = 1; panX = 0; panY = 0; applyTransform(); };
-  window.addEventListener('resize', applyTransform);
-
-  // ===== 5. Typed To-Do, Events, Alarms & Gmail Alarm Sync =====
-  function renderTodos() {
-    const list = document.getElementById('todoList');
-    list.innerHTML = '';
-    state.todos.forEach(td => {
-      const row = document.createElement('div');
-      row.className = 'todo-item' + (td.done ? ' done' : '');
-      const cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = !!td.done;
-      cb.onchange = () => { td.done = cb.checked; renderTodos(); saveLocal(true); };
-      const sp = document.createElement('span');
-      sp.textContent = td.text;
-      sp.onclick = () => { td.done = !td.done; renderTodos(); saveLocal(true); };
-      const del = document.createElement('button');
-      del.className = 'todo-del'; del.textContent = '✕';
-      del.onclick = () => { state.todos = state.todos.filter(x => x.id !== td.id); renderTodos(); saveLocal(true); };
-      row.append(cb, sp, del);
-      list.appendChild(row);
-    });
-  }
-
-  function addTodo() {
-    const inp = document.getElementById('todoInput');
-    const txt = inp.value.trim();
-    if (!txt) return;
-    state.todos.unshift({ id: uid('td'), text: txt, done: false, createdAt: Date.now() });
-    inp.value = '';
-    renderTodos();
-    saveLocal(true);
-  }
-  document.getElementById('btnAddTodo').onclick = addTodo;
-  document.getElementById('todoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
-
-  function formatRemLabel(r) {
-    if (!r.d && !r.h && !r.m) return '정각';
-    const p = [];
-    if (r.d) p.push(`${r.d}일`);
-    if (r.h) p.push(`${r.h}시간`);
-    if (r.m) p.push(`${r.m}분`);
-    return `${p.join(' ')} ${r.dir === 'after' ? '후' : '전'}`;
-  }
-
-  function renderAlarmsAndDday() {
-    // D-Day strip
-    const strip = document.getElementById('ddayStrip');
-    strip.innerHTML = '';
-    const t0 = new Date(todayStr() + 'T00:00:00');
-    const ddays = state.events.filter(e => e.dday && !e.done && e.date);
-    if (!ddays.length) {
-      strip.style.display = 'none';
-    } else {
-      strip.style.display = 'flex';
-      ddays.forEach(ev => {
-        const diff = Math.round((new Date(ev.date + 'T00:00:00') - t0) / 86400000);
-        const lbl = diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
-        const tag = document.createElement('span');
-        tag.className = 'dday-tag';
-        tag.textContent = `${ev.title} ${lbl}`;
-        tag.onclick = () => openEventModal(ev);
-        strip.appendChild(tag);
-      });
-    }
-
-    // Alarms list
-    const list = document.getElementById('alarmList');
-    list.innerHTML = '';
-    const sorted = [...state.alarms].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-    if (!sorted.length) {
-      list.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px;text-align:center;">등록된 알림이 없습니다.</div>';
-      return;
-    }
-    sorted.forEach(al => {
-      const card = document.createElement('div');
-      card.className = 'alarm-card' + (al.done ? ' done' : '');
-      const remTxt = (al.reminders || []).map(formatRemLabel).join(', ') || '정각';
-      card.innerHTML = `
-        <div class="alarm-top">
-          <span class="alarm-title">${al.done ? '✓ ' : '🔔 '}${escHtml(al.title)}</span>
-          <div style="display:flex;gap:3px;">
-            <button class="btn sm" data-act="toggle">${al.done ? '복구' : '완료'}</button>
-            <button class="btn sm" data-act="edit">수정</button>
-          </div>
-        </div>
-        <div class="alarm-meta">${escHtml(al.date)} ${escHtml(al.time || '09:00')} · ${escHtml(remTxt)}${al.repeat && al.repeat !== 'none' ? ' · 반복' : ''}</div>
-      `;
-      card.querySelector('[data-act="toggle"]').onclick = () => {
-        al.done = !al.done;
-        if (al.linkedEvId) {
-          const ev = state.events.find(x => x.id === al.linkedEvId);
-          if (ev) ev.done = al.done;
+    if (wasTwo && activeTouches.size < 2) {
+      const dt = Date.now() - twoFingerStartTime;
+      const dx = e.clientX - twoFingerStartX;
+      const dy = e.clientY - twoFingerStartY;
+      if (zoom <= 1.02 && dt < 450 && Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        changeMonth(dx < 0 ? 1 : -1);
+      } else if (!twoFingerMoved && dt < 320) {
+        const now = Date.now();
+        if (now - lastTwoTapTime < 420) {
+          triggerUndo();
+          lastTwoTapTime = 0;
+        } else {
+          lastTwoTapTime = now;
         }
-        renderCalendar(); saveLocal(true);
-      };
-      card.querySelector('[data-act="edit"]').onclick = () => {
-        if (al.linkedEvId) {
-          const ev = state.events.find(x => x.id === al.linkedEvId);
-          if (ev) return openEventModal(ev);
+      }
+      isPinching = false;
+    } else if (wasOne && activeTouches.size === 0) {
+      oneTouchWasSingle = false;
+      const dt = Date.now() - oneTouchStartTime;
+      const dx = e.clientX - oneTouchStartX;
+      const dy = e.clientY - oneTouchStartY;
+      // Single-finger horizontal swipe when not zoomed -> change month
+      if (zoom <= 1.02 && dt < 500 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        changeMonth(dx < 0 ? 1 : -1);
+      } else if (dt < 300 && Math.hypot(dx, dy) < 12 && state.tool !== 'type') {
+        const rect = canvas.getBoundingClientRect();
+        const nx = r4((e.clientX - rect.left) / rect.width);
+        const ny = r4((e.clientY - rect.top) / rect.height);
+        const ckHit = [...currentChecks(), ...state.globalTodoChecks].find(ck => Math.hypot(ck.x - nx, ck.y - ny) < 0.020);
+        if (ckHit) {
+          ckHit.done = !ckHit.done;
+          redrawCanvas();
+          saveLocal();
+          return;
         }
-        openAlarmModal(al);
-      };
-      list.appendChild(card);
-    });
-  }
-
-  // Modal helpers
-  window.closeModal = (id) => document.getElementById(id).classList.remove('open');
-
-  function addRemRow(r = { d: 0, h: 0, m: 0, dir: 'before' }) {
-    const wrap = document.getElementById('remList');
-    const row = document.createElement('div');
-    row.className = 'rem-row';
-    row.innerHTML = `
-      <input type="number" class="rem-d" min="0" value="${r.d || 0}">일
-      <input type="number" class="rem-h" min="0" max="23" value="${r.h || 0}">시간
-      <input type="number" class="rem-m" min="0" max="59" value="${r.m || 0}">분
-      <select class="rem-dir">
-        <option value="before"${r.dir !== 'after' ? ' selected' : ''}>전</option>
-        <option value="after"${r.dir === 'after' ? ' selected' : ''}>후</option>
-      </select>
-      <button type="button" class="btn sm danger">✕</button>
-    `;
-    row.querySelector('button').onclick = () => row.remove();
-    wrap.appendChild(row);
-  }
-  document.getElementById('btnAddRem').onclick = () => addRemRow({ d: 0, h: 0, m: 10, dir: 'before' });
-
-  function readRemRows() {
-    return Array.from(document.querySelectorAll('#remList .rem-row')).map(row => ({
-      d: Math.max(0, parseInt(row.querySelector('.rem-d').value, 10) || 0),
-      h: Math.max(0, parseInt(row.querySelector('.rem-h').value, 10) || 0),
-      m: Math.max(0, parseInt(row.querySelector('.rem-m').value, 10) || 0),
-      dir: row.querySelector('.rem-dir').value === 'after' ? 'after' : 'before'
-    }));
-  }
-
-  function openEventModal(ev, presetDate) {
-    document.getElementById('evMode').value = 'event';
-    document.getElementById('evModalTitle').textContent = ev ? '일정 수정' : '일정 등록';
-    document.getElementById('evEndWrap').style.display = 'flex';
-    document.getElementById('evOptionsRow').style.display = 'grid';
-    document.getElementById('evId').value = ev ? ev.id : '';
-    document.getElementById('evTitle').value = ev ? ev.title : '';
-    document.getElementById('evDate').value = ev ? ev.date : (presetDate || todayStr());
-    document.getElementById('evEndDate').value = ev ? (ev.endDate || '') : '';
-    document.getElementById('evTime').value = ev ? (ev.time || '09:00') : '09:00';
-    document.getElementById('evRepeat').value = ev ? (ev.repeat || 'none') : 'none';
-    document.getElementById('evDday').checked = !!(ev && ev.dday);
-    document.getElementById('evDone').checked = !!(ev && ev.done);
-    document.getElementById('remList').innerHTML = '';
-    const rems = (ev && Array.isArray(ev.reminders)) ? ev.reminders : [{ d: 0, h: 0, m: 0, dir: 'before' }];
-    rems.forEach(addRemRow);
-    document.getElementById('btnDeleteEv').style.display = ev ? 'inline-flex' : 'none';
-    document.getElementById('evModal').classList.add('open');
-  }
-
-  function openAlarmModal(al) {
-    document.getElementById('evMode').value = 'alarm';
-    document.getElementById('evModalTitle').textContent = al ? '알림 수정' : '단독 알림 추가';
-    document.getElementById('evEndWrap').style.display = 'none';
-    document.getElementById('evOptionsRow').style.display = 'none';
-    document.getElementById('evId').value = al ? al.id : '';
-    document.getElementById('evTitle').value = al ? al.title : '';
-    document.getElementById('evDate').value = al ? al.date : todayStr();
-    document.getElementById('evTime').value = al ? (al.time || '09:00') : '09:00';
-    document.getElementById('evRepeat').value = al ? (al.repeat || 'none') : 'none';
-    document.getElementById('remList').innerHTML = '';
-    const rems = (al && Array.isArray(al.reminders) && al.reminders.length) ? al.reminders : [{ d: 0, h: 0, m: 0, dir: 'before' }];
-    rems.forEach(addRemRow);
-    document.getElementById('btnDeleteEv').style.display = al ? 'inline-flex' : 'none';
-    document.getElementById('evModal').classList.add('open');
-  }
-
-  document.getElementById('btnSaveEv').onclick = () => {
-    const mode = document.getElementById('evMode').value;
-    const id = document.getElementById('evId').value;
-    const title = document.getElementById('evTitle').value.trim();
-    const date = document.getElementById('evDate').value;
-    if (!title || !date) { toast('제목과 날짜를 입력해 주세요.'); return; }
-    const time = document.getElementById('evTime').value || '09:00';
-    const repeat = document.getElementById('evRepeat').value;
-    const reminders = readRemRows();
-
-    if (mode === 'alarm') {
-      const obj = { id: id || uid('al'), date, time, repeat, title, reminders, done: false };
-      if (id) {
-        const idx = state.alarms.findIndex(x => x.id === id);
-        if (idx >= 0) state.alarms[idx] = Object.assign(state.alarms[idx], obj);
-      } else state.alarms.push(obj);
-    } else {
-      const evObj = {
-        id: id || uid('ev'),
-        date,
-        endDate: document.getElementById('evEndDate').value || '',
-        time, repeat, title, reminders,
-        done: document.getElementById('evDone').checked,
-        dday: document.getElementById('evDday').checked,
-        color: color
-      };
-      if (id) {
-        const idx = state.events.findIndex(x => x.id === id);
-        if (idx >= 0) state.events[idx] = evObj;
-      } else state.events.push(evObj);
-
-      // Keep linked alarm synced for Gmail Apps Script
-      const linkedId = 'al_' + evObj.id;
-      state.alarms = state.alarms.filter(a => a.id !== linkedId && a.linkedEvId !== evObj.id);
-      if (reminders.length) {
-        state.alarms.push({
-          id: linkedId, linkedEvId: evObj.id,
-          date: evObj.date, time: evObj.time, repeat: evObj.repeat,
-          title: evObj.title, reminders: evObj.reminders, done: evObj.done
-        });
+        // In Check tool mode, finger tap stamps a new horizontally-aligned checkbox
+        if (state.tool === 'check') {
+          const inMemo = isPointInMemoBox(e.clientX, e.clientY);
+          const targetChecks = inMemo ? state.globalTodoChecks : currentChecks();
+          const aligned = getAlignedCheckBoxMetrics(e.clientX, e.clientY, nx);
+          targetChecks.push({ id: 'ck_' + Date.now(), x: aligned.x, y: ny, endX: aligned.endX, done: false });
+          redrawCanvas();
+          saveLocal();
+          return;
+        }
+        const targetDate = getDateAtClientPoint(e.clientX, e.clientY);
+        if (targetDate && state.alarms.some(a => a.date === targetDate) && hasStrokeNear(nx, ny, 0.035)) {
+          openDateAlarms(targetDate);
+        }
       }
     }
-    closeModal('evModal');
-    renderCalendar();
-    saveLocal(true);
-    toast('저장되었습니다.');
-  };
+  }
+  sheetWrapper.addEventListener('pointerup', releaseTouch, true);
+  sheetWrapper.addEventListener('pointercancel', releaseTouch, true);
 
-  document.getElementById('btnDeleteEv').onclick = () => {
-    const mode = document.getElementById('evMode').value;
-    const id = document.getElementById('evId').value;
-    if (!id) return;
-    if (mode === 'alarm') {
-      state.alarms = state.alarms.filter(a => a.id !== id);
+  function resizeCanvas() {
+    fitSheetToRatio();
+    redrawCanvas();
+    applyTransform();
+  }
+  window.addEventListener('resize', () => { resizeCanvas(); });
+  window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120); });
+
+  function buildSvgPathD(pts) {
+    if (!pts || !pts.length) return '';
+    const x0 = (pts[0][0] * SVG_W).toFixed(2);
+    const y0 = (pts[0][1] * SVG_H).toFixed(2);
+    if (pts.length === 1) {
+      // Zero-length subpath with round linecap renders a crisp vector dot
+      return `M ${x0} ${y0} L ${x0} ${y0}`;
+    }
+    if (pts.length === 2) {
+      const x1 = (pts[1][0] * SVG_W).toFixed(2);
+      const y1 = (pts[1][1] * SVG_H).toFixed(2);
+      return `M ${x0} ${y0} L ${x1} ${y1}`;
+    }
+    // Smooth quadratic Bezier midpoint interpolation (Samsung Notes / Flexcil style)
+    let d = `M ${x0} ${y0}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const xc = (pts[i][0] * SVG_W).toFixed(2);
+      const yc = (pts[i][1] * SVG_H).toFixed(2);
+      const xm = (((pts[i][0] + pts[i + 1][0]) * 0.5) * SVG_W).toFixed(2);
+      const ym = (((pts[i][1] + pts[i + 1][1]) * 0.5) * SVG_H).toFixed(2);
+      d += ` Q ${xc} ${yc} ${xm} ${ym}`;
+    }
+    const xl = (pts[pts.length - 1][0] * SVG_W).toFixed(2);
+    const yl = (pts[pts.length - 1][1] * SVG_H).toFixed(2);
+    d += ` L ${xl} ${yl}`;
+    return d;
+  }
+
+  function createStrokeSvgElement(s, isHl) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    const lw = Math.max(0.8, (s.w || (isHl ? 12.0 : 1.4)) * (SVG_W / 1000));
+    path.setAttribute('d', buildSvgPathD(s.pts));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', s.color || '#1e1e1e');
+    path.setAttribute('stroke-width', lw.toFixed(2));
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    return path;
+  }
+
+  function getAlignedCheckBoxMetrics(clientX, clientY, fallbackNx) {
+    const sheetRect = plannerSheet.getBoundingClientRect();
+    let boxRect = null;
+    const memoEl = document.getElementById('memoBox');
+    if (memoEl) {
+      const mr = memoEl.getBoundingClientRect();
+      if (clientX >= mr.left && clientX <= mr.right && clientY >= mr.top && clientY <= mr.bottom) {
+        boxRect = mr;
+      }
+    }
+    if (!boxRect) {
+      document.querySelectorAll('.day-cell').forEach(cell => {
+        const cr = cell.getBoundingClientRect();
+        if (clientX >= cr.left && clientX <= cr.right && clientY >= cr.top && clientY <= cr.bottom) {
+          boxRect = cr;
+        }
+      });
+    }
+    if (!boxRect) {
+      return { x: fallbackNx, endX: Math.min(0.99, fallbackNx + 0.10) };
+    }
+    const padLeft = Math.max(8, boxRect.width * 0.09);
+    const padRight = Math.max(5, boxRect.width * 0.05);
+    const alignedX = r4((boxRect.left + padLeft - sheetRect.left) / sheetRect.width);
+    const endX = r4((boxRect.right - padRight - sheetRect.left) / sheetRect.width);
+    return { x: alignedX, endX };
+  }
+
+  function redrawCanvas() {
+    const allStrokes = [...currentStrokes(), ...state.globalTodoStrokes];
+    const hlFrag = document.createDocumentFragment();
+    const penFrag = document.createDocumentFragment();
+    allStrokes.forEach(s => {
+      if (!s.pts || !s.pts.length) return;
+      if (s.hl) hlFrag.appendChild(createStrokeSvgElement(s, true));
+      else penFrag.appendChild(createStrokeSvgElement(s, false));
+    });
+    svgHlLayer.replaceChildren(hlFrag);
+    svgPenLayer.replaceChildren(penFrag);
+
+    const checks = [...currentChecks(), ...state.globalTodoChecks];
+    const ckFrag = document.createDocumentFragment();
+    const scale = SVG_W / 1000;
+    const sz = 9.5 * scale;
+    const half = sz / 2;
+    checks.forEach(ck => {
+      const cx = ck.x * SVG_W;
+      const cy = ck.y * SVG_H;
+      const rect = document.createElementNS(SVG_NS, 'rect');
+      rect.setAttribute('x', (cx - half).toFixed(2));
+      rect.setAttribute('y', (cy - half).toFixed(2));
+      rect.setAttribute('width', sz.toFixed(2));
+      rect.setAttribute('height', sz.toFixed(2));
+      rect.setAttribute('rx', (2.2 * scale).toFixed(2));
+      if (ck.done) {
+        rect.setAttribute('fill', '#2e7d32');
+        ckFrag.appendChild(rect);
+
+        const tick = document.createElementNS(SVG_NS, 'path');
+        tick.setAttribute('d', `M ${(cx - half * 0.48).toFixed(2)} ${cy.toFixed(2)} L ${(cx - half * 0.1).toFixed(2)} ${(cy + half * 0.42).toFixed(2)} L ${(cx + half * 0.52).toFixed(2)} ${(cy - half * 0.38).toFixed(2)}`);
+        tick.setAttribute('fill', 'none');
+        tick.setAttribute('stroke', '#ffffff');
+        tick.setAttribute('stroke-width', (1.5 * scale).toFixed(2));
+        tick.setAttribute('stroke-linecap', 'round');
+        tick.setAttribute('stroke-linejoin', 'round');
+        ckFrag.appendChild(tick);
+
+        const lineStartX = cx + half + 2.5 * scale;
+        const lineEndX = ck.endX ? ck.endX * SVG_W : Math.min(SVG_W - 4, cx + SVG_W * 0.10);
+        if (lineEndX > lineStartX + 4) {
+          const strike = document.createElementNS(SVG_NS, 'line');
+          strike.setAttribute('x1', lineStartX.toFixed(2));
+          strike.setAttribute('y1', cy.toFixed(2));
+          strike.setAttribute('x2', lineEndX.toFixed(2));
+          strike.setAttribute('y2', cy.toFixed(2));
+          strike.setAttribute('stroke', 'rgba(229, 57, 53, 0.82)');
+          strike.setAttribute('stroke-width', (1.6 * scale).toFixed(2));
+          strike.setAttribute('stroke-linecap', 'round');
+          ckFrag.appendChild(strike);
+        }
+      } else {
+        rect.setAttribute('fill', 'rgba(255,255,255,0.92)');
+        rect.setAttribute('stroke', '#444444');
+        rect.setAttribute('stroke-width', (1.25 * scale).toFixed(2));
+        ckFrag.appendChild(rect);
+      }
+    });
+    svgCheckLayer.replaceChildren(ckFrag);
+  }
+
+  function eraseAt(nx, ny) {
+    const thresh = 0.016;
+    const strokes = currentStrokes();
+    const beforeS = strokes.length;
+    state.strokesByMonth[monthKey()] = strokes.filter(s =>
+      !s.pts.some(p => Math.hypot(p[0] - nx, p[1] - ny) < thresh)
+    );
+    const beforeTS = state.globalTodoStrokes.length;
+    state.globalTodoStrokes = state.globalTodoStrokes.filter(s =>
+      !s.pts.some(p => Math.hypot(p[0] - nx, p[1] - ny) < thresh)
+    );
+    const checks = currentChecks();
+    const beforeC = checks.length;
+    state.checksByMonth[monthKey()] = checks.filter(ck => Math.hypot(ck.x - nx, ck.y - ny) >= 0.018);
+    const beforeTC = state.globalTodoChecks.length;
+    state.globalTodoChecks = state.globalTodoChecks.filter(ck => Math.hypot(ck.x - nx, ck.y - ny) >= 0.018);
+    if (
+      state.strokesByMonth[monthKey()].length !== beforeS ||
+      state.globalTodoStrokes.length !== beforeTS ||
+      state.checksByMonth[monthKey()].length !== beforeC ||
+      state.globalTodoChecks.length !== beforeTC
+    ) {
+      redrawCanvas();
+    }
+  }
+
+  const r4 = v => Math.round(v * 10000) / 10000;
+
+  function snapStraightPoint(startPt, curX, curY) {
+    const rect = canvas.getBoundingClientRect();
+    const dxPx = (curX - startPt[0]) * rect.width;
+    const dyPx = (curY - startPt[1]) * rect.height;
+    const angle = Math.abs(Math.atan2(dyPx, dxPx) * 180 / Math.PI);
+    if (angle < 4 || angle > 176) return [curX, startPt[1]];
+    if (Math.abs(angle - 90) < 4) return [startPt[0], curY];
+    return [curX, curY];
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (isPinching) return;
+    if (e.pointerType === 'pen') {
+      if (hasEraserButton(e)) {
+        penBarrelHeld = true;
+        setErasingHighlight(true);
+      } else if (e.buttons === 0 || e.buttons === 1) {
+        penBarrelHeld = false;
+        setErasingHighlight(false);
+      }
+    }
+    if (!activeStroke) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const nx = r4((e.clientX - rect.left) / rect.width);
+    const ny = r4((e.clientY - rect.top) / rect.height);
+    if (activeStroke.erasing || hasEraserButton(e) || penBarrelHeld) {
+      activeStroke.erasing = true;
+      setErasingHighlight(true);
+      eraseAt(nx, ny);
+      return;
+    }
+    if (activeStroke._sx !== undefined) {
+      const dPx = Math.hypot(e.clientX - activeStroke._sx, e.clientY - activeStroke._sy);
+      if (dPx > (activeStroke._maxPx || 0)) activeStroke._maxPx = dPx;
+    }
+    if (activeStroke.straight) {
+      const snapped = snapStraightPoint(activeStroke.pts[0], nx, ny);
+      activeStroke.pts = [activeStroke.pts[0], snapped];
     } else {
-      state.events = state.events.filter(e => e.id !== id);
-      state.alarms = state.alarms.filter(a => a.linkedEvId !== id && a.id !== 'al_' + id);
+      activeStroke.pts.push([nx, ny]);
     }
-    closeModal('evModal');
-    renderCalendar();
-    saveLocal(true);
-    toast('삭제되었습니다.');
+    if (activeStrokeEl) {
+      activeStrokeEl.setAttribute('d', buildSvgPathD(activeStroke.pts));
+    } else {
+      redrawCanvas();
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (isPinching || activeTouches.size >= 2) return;
+    if (state.tool === 'type') return;
+    const rect = canvas.getBoundingClientRect();
+    const nx = r4((e.clientX - rect.left) / rect.width);
+    const ny = r4((e.clientY - rect.top) / rect.height);
+
+    // ONLY allow finger/mouse (NEVER S Pen) to click To-Do UI (+, checkbox, edit, delete), typed events, and 🔔 alarm badges
+    if (e.pointerType !== 'pen' && e.pointerType !== 'eraser') {
+      const addTodoEl = document.getElementById('addTodoBtn');
+      if (addTodoEl) {
+        const ar = addTodoEl.getBoundingClientRect();
+        if (e.clientX >= ar.left - 4 && e.clientX <= ar.right + 4 && e.clientY >= ar.top - 4 && e.clientY <= ar.bottom + 4) {
+          oneTouchWasSingle = false; e.preventDefault(); addTodoPrompt(); return;
+        }
+      }
+      let todoHit = false;
+      document.querySelectorAll('#todoList .todo-del').forEach(delBtn => {
+        const dr = delBtn.getBoundingClientRect();
+        if (e.clientX >= dr.left - 3 && e.clientX <= dr.right + 3 && e.clientY >= dr.top - 3 && e.clientY <= dr.bottom + 3) {
+          state.todos = state.todos.filter(x => x.id !== delBtn.dataset.tdel);
+          saveLocal(); renderTodos(); todoHit = true;
+        }
+      });
+      if (todoHit) { oneTouchWasSingle = false; e.preventDefault(); return; }
+
+      document.querySelectorAll('#todoList .todo-chk').forEach(chk => {
+        const cr = chk.getBoundingClientRect();
+        if (e.clientX >= cr.left - 3 && e.clientX <= cr.right + 3 && e.clientY >= cr.top - 3 && e.clientY <= cr.bottom + 3) {
+          const item = state.todos.find(x => x.id === chk.dataset.tid);
+          if (item) { item.done = !item.done; saveLocal(); renderTodos(); todoHit = true; }
+        }
+      });
+      if (todoHit) { oneTouchWasSingle = false; e.preventDefault(); return; }
+
+      document.querySelectorAll('#todoList .todo-txt').forEach(span => {
+        const sr = span.getBoundingClientRect();
+        if (e.clientX >= sr.left && e.clientX <= sr.right && e.clientY >= sr.top && e.clientY <= sr.bottom) {
+          const item = state.todos.find(x => x.id === span.dataset.tid);
+          if (item) {
+            const next = prompt('할 일 수정:', item.text);
+            if (next !== null && next.trim()) { item.text = next.trim(); saveLocal(); renderTodos(); }
+            todoHit = true;
+          }
+        }
+      });
+      if (todoHit) { oneTouchWasSingle = false; e.preventDefault(); return; }
+
+      // Allow finger/mouse to toggle typed/Gemini event checkboxes even while in Pen mode
+      let evChkHit = false;
+      document.querySelectorAll('#calGrid .ev-chk').forEach(chk => {
+        const cr = chk.getBoundingClientRect();
+        if (e.clientX >= cr.left - 5 && e.clientX <= cr.right + 5 && e.clientY >= cr.top - 5 && e.clientY <= cr.bottom + 5) {
+          const ev = state.events.find(x => x.id === chk.dataset.id);
+          if (ev) {
+            ev.done = !ev.done;
+            state.alarms.forEach(a => { if (a.linkedEvId === ev.id) a.done = ev.done; });
+            saveLocal();
+            renderCalendar();
+            evChkHit = true;
+          }
+        }
+      });
+      if (evChkHit) { oneTouchWasSingle = false; e.preventDefault(); return; }
+
+      // Allow finger/mouse to tap typed/Gemini event pill to edit it even while in Pen mode
+      let evItemHit = null;
+      document.querySelectorAll('#calGrid .ev-item').forEach(item => {
+        const ir = item.getBoundingClientRect();
+        if (e.clientX >= ir.left && e.clientX <= ir.right && e.clientY >= ir.top && e.clientY <= ir.bottom) {
+          evItemHit = state.events.find(x => x.id === item.dataset.id) || null;
+        }
+      });
+      if (evItemHit) {
+        oneTouchWasSingle = false; e.preventDefault(); openEventModal(evItemHit); return;
+      }
+
+      let badgeHitDate = '';
+      document.querySelectorAll('.ink-alarm-badge').forEach(b => {
+        const br = b.getBoundingClientRect();
+        if (e.clientX >= br.left - 4 && e.clientX <= br.right + 4 && e.clientY >= br.top - 4 && e.clientY <= br.bottom + 4) {
+          badgeHitDate = b.dataset.alarmDate;
+        }
+      });
+      if (badgeHitDate) {
+        oneTouchWasSingle = false; e.preventDefault(); openDateAlarms(badgeHitDate); return;
+      }
+    }
+
+    // Mouse click on PC -> toggle/stamp checkboxes or edit alarm
+    if (e.pointerType === 'mouse' && state.tool !== 'type') {
+      const ckHit = [...currentChecks(), ...state.globalTodoChecks].find(ck => Math.hypot(ck.x - nx, ck.y - ny) < 0.020);
+      if (ckHit) { ckHit.done = !ckHit.done; redrawCanvas(); saveLocal(); return; }
+      if (state.tool === 'check') {
+        const inMemoM = isPointInMemoBox(e.clientX, e.clientY);
+        const targetChecks = inMemoM ? state.globalTodoChecks : currentChecks();
+        const aligned = getAlignedCheckBoxMetrics(e.clientX, e.clientY, nx);
+        targetChecks.push({ id: 'ck_' + Date.now(), x: aligned.x, y: ny, endX: aligned.endX, done: false });
+        redrawCanvas(); saveLocal(); return;
+      }
+      const targetDate = getDateAtClientPoint(e.clientX, e.clientY);
+      if (targetDate && state.alarms.some(a => a.date === targetDate) && hasStrokeNear(nx, ny, 0.035)) {
+        openDateAlarms(targetDate);
+        return;
+      }
+    }
+
+    // S-Pen ONLY for handwriting, highlighting, and erasing (NEVER reacts to checkboxes!)
+    if (e.pointerType !== 'pen' && e.pointerType !== 'eraser') return;
+    e.preventDefault();
+
+    const inMemo = isPointInMemoBox(e.clientX, e.clientY);
+
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const useEraser = state.tool === 'eraser' || hasEraserButton(e) || penBarrelHeld;
+    if (useEraser) {
+      activeStroke = { erasing: true };
+      activeStrokeEl = null;
+      setErasingHighlight(true);
+      eraseAt(nx, ny);
+      return;
+    }
+    const isHl = state.tool === 'highlighter';
+    activeStroke = {
+      color: isHl ? state.hlColor : state.color,
+      w: isHl ? state.hlWidth : state.penWidth,
+      hl: isHl,
+      straight: state.straightLine,
+      pts: [[nx, ny]],
+      _t0: Date.now(),
+      _sx: e.clientX,
+      _sy: e.clientY,
+      _maxPx: 0,
+      _isTodo: inMemo
+    };
+    if (inMemo) {
+      state.globalTodoStrokes.push(activeStroke);
+      undoStack.push('todo');
+    } else {
+      currentStrokes().push(activeStroke);
+      undoStack.push('month');
+    }
+    activeStrokeEl = createStrokeSvgElement(activeStroke, isHl);
+    (isHl ? svgHlLayer : svgPenLayer).appendChild(activeStrokeEl);
+  });
+
+  function isRedColor(hex) {
+    const c = (hex || '').toLowerCase().trim();
+    if (c === '#e53935' || c === '#ef4444' || c === '#f44336' || c === '#d32f2f' || c === '#ff0000') return true;
+    if (/^#[0-9a-f]{6}$/.test(c)) {
+      const r = parseInt(c.slice(1,3), 16), g = parseInt(c.slice(3,5), 16), b = parseInt(c.slice(5,7), 16);
+      return r > 185 && g < 95 && b < 95;
+    }
+    return false;
+  }
+
+  function removeAlarmsForRedStrike(stroke) {
+    if (!stroke || !stroke.straight || stroke.hl || !isRedColor(stroke.color)) return;
+    if (!isRedColor(stroke.color) || !stroke.pts || stroke.pts.length < 2) return;
+    const midX = (stroke.pts[0][0] + stroke.pts[stroke.pts.length - 1][0]) / 2;
+    const midY = (stroke.pts[0][1] + stroke.pts[stroke.pts.length - 1][1]) / 2;
+    const rect = plannerSheet.getBoundingClientRect();
+    const px = rect.left + midX * rect.width;
+    const py = rect.top + midY * rect.height;
+    let targetDate = '';
+    document.querySelectorAll('.day-cell').forEach(cell => {
+      const r = cell.getBoundingClientRect();
+      if (px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) {
+        targetDate = cell.dataset.date;
+      }
+    });
+    if (!targetDate) return;
+    const before = state.alarms.length;
+    state.alarms = state.alarms.filter(al => al.date !== targetDate);
+    state.events = state.events.filter(ev => ev.date !== targetDate);
+    if (state.alarms.length !== before) {
+      renderCalendar();
+      fireNotification('알림 자동 삭제', `${targetDate} 일정의 알림이 취소되었습니다.`);
+    }
+  }
+
+  function getDateAtClientPoint(clientX, clientY) {
+    let found = '';
+    document.querySelectorAll('.day-cell').forEach(cell => {
+      const r = cell.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        found = cell.dataset.date;
+      }
+    });
+    return found;
+  }
+
+  function hasStrokeNear(nx, ny, radius = 0.032) {
+    const strokes = currentStrokes();
+    return strokes.some(s => s.pts && s.pts.length >= 2 && s.pts.some(p => Math.hypot(p[0] - nx, p[1] - ny) < radius));
+  }
+
+  function openDateAlarms(dateStr) {
+    if (!dateStr) return;
+    const dayAlarms = state.alarms.filter(a => a.date === dateStr);
+    if (!dayAlarms.length) return;
+    if (dayAlarms.length === 1) {
+      openEditAlarmModal(dayAlarms[0], dateStr);
+    } else {
+      openAlarmsModal(dateStr);
+    }
+  }
+
+  function endStroke(e) {
+    if (!activeStroke) return;
+    const strokeRef = activeStroke;
+    const wasErasing = !!strokeRef.erasing;
+    const dt = Date.now() - (strokeRef._t0 || 0);
+    const maxPx = strokeRef._maxPx || 0;
+    const tapPt = strokeRef.pts && strokeRef.pts[0] ? strokeRef.pts[0] : null;
+    const tapClientX = e ? e.clientX : null;
+    const tapClientY = e ? e.clientY : null;
+
+    const wasTodoStroke = !!strokeRef._isTodo;
+    delete strokeRef._t0;
+    delete strokeRef._sx;
+    delete strokeRef._sy;
+    delete strokeRef._maxPx;
+    delete strokeRef._isTodo;
+
+    activeStroke = null;
+    activeStrokeEl = null;
+    penBarrelHeld = false;
+    setErasingHighlight(false);
+
+    // S-Pen never triggers alarm editing (finger tap handles it cleanly)
+
+    if (!wasErasing) {
+      removeAlarmsForRedStrike(strokeRef);
+    }
+    redrawCanvas();
+    saveLocal();
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('pointerleave', () => {
+    if (!activeStroke) { penBarrelHeld = false; setErasingHighlight(false); }
+  });
+
+  // === Gemini Natural Language Quick Input ===
+  document.getElementById('geminiInputBtn').onclick = () => {
+    if (!state.apiKey) {
+      alert('제미나이 입력을 사용하려면 설정(⚙️)에서 무료 Gemini API 키를 입력해 주세요.');
+      openSettingsModal();
+      return;
+    }
+    document.getElementById('geminiInputText').value = '';
+    document.getElementById('geminiModal').classList.add('open');
+    setTimeout(() => document.getElementById('geminiInputText').focus(), 40);
+  };
+  document.getElementById('closeGeminiModal').onclick = () => document.getElementById('geminiModal').classList.remove('open');
+  document.getElementById('cancelGeminiBtn').onclick = () => document.getElementById('geminiModal').classList.remove('open');
+
+  document.getElementById('runGeminiParseBtn').onclick = async () => {
+    const input = document.getElementById('geminiInputText').value.trim();
+    if (!input) return alert('등록할 일정 내용을 입력해 주세요.');
+    const btn = document.getElementById('runGeminiParseBtn');
+    btn.disabled = true; btn.textContent = '⏳ 분석 중...';
+    try {
+      const prompt = `오늘은 ${todayStr()}입니다. 사용자의 자연어 일정 입력을 분석해 JSON 배열로만 반환하세요.
+형식: [{"date":"YYYY-MM-DD","time":"HH:MM","title":"일정 제목","reminder":30}]
+시간이 언급되지 않으면 time은 ""로, 알림이 따로 없으면 reminder는 30으로 설정하세요. 마크다운 코드블록 없이 순수 JSON만 출력하세요.
+입력: ${input}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'API 오류');
+      let text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      text = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('인식된 일정이 없습니다.');
+      document.getElementById('geminiModal').classList.remove('open');
+      openAiReview(parsed, 'typed');
+    } catch (err) {
+      alert('제미나이 분석 실패: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ 분석해서 등록하기';
+    }
   };
 
-  // ===== 6. Gemini AI Black-Pen Schedule Extraction =====
-  async function extractWithAI() {
-    if (!cfg.geminiKey) {
-      toast('설정에서 Gemini API 키를 먼저 입력해 주세요.');
-      openSettings();
+  function isBlackPenColor(hex) {
+    const c = (hex || '').toLowerCase().trim();
+    if (c === '#1e1e1e' || c === '#000000' || c === '#000' || c === '#111' || c === '#222' || c === '#333') return true;
+    if (/^#[0-9a-f]{6}$/.test(c)) {
+      const r = parseInt(c.slice(1,3), 16), g = parseInt(c.slice(3,5), 16), b = parseInt(c.slice(5,7), 16);
+      return r < 70 && g < 70 && b < 70 && (Math.max(r, g, b) - Math.min(r, g, b) < 25);
+    }
+    return false;
+  }
+
+  // === AI: Recognize Handwriting ONLY for Alarms (Black Pen Only) ===
+  document.getElementById('extractAlarmBtn').onclick = async () => {
+    const strokes = currentStrokes().filter(s => !s.hl && isBlackPenColor(s.color));
+    if (!strokes.length) return alert('AI 인식 대상 검정색 펜 손글씨가 없습니다. (검정색 펜으로 쓴 일정만 자동 인식됩니다.)');
+    if (!state.apiKey) {
+      alert('손글씨 알림 인식을 위해 설정(⚙️)에서 무료 Gemini API 키를 입력해 주세요.');
+      openSettingsModal();
       return;
     }
-    const ym = ymKey();
-    const strokes = (state.strokesByMonth[ym] || []).filter(st => {
-      if (st.hl) return false;
-      const c = (st.color || '').toLowerCase();
-      return c === '#1e1e1e' || c === '#000000' || c === '#000' || c === '#111' || c === '#222';
+
+    const sheet = document.getElementById('plannerSheet');
+    const rect = sheet.getBoundingClientRect();
+    const comp = document.createElement('canvas');
+    comp.width = 1200;
+    comp.height = Math.round(1200 * (rect.height / rect.width));
+    const cctx = comp.getContext('2d');
+    cctx.fillStyle = '#ffffff';
+    cctx.fillRect(0, 0, comp.width, comp.height);
+
+    const sx = comp.width / rect.width;
+    const sy = comp.height / rect.height;
+    document.querySelectorAll('.day-cell').forEach(cell => {
+      const r = cell.getBoundingClientRect();
+      const x = (r.left - rect.left) * sx;
+      const y = (r.top - rect.top) * sy;
+      cctx.strokeStyle = '#bbbbbb';
+      cctx.lineWidth = 1;
+      cctx.strokeRect(x, y, r.width * sx, r.height * sy);
+      cctx.fillStyle = '#888888';
+      cctx.font = 'bold 14px sans-serif';
+      cctx.fillText(cell.dataset.date, x + 6, y + 18);
     });
-    if (!strokes.length) {
-      toast('현재 달에 검정 펜으로 적은 필기가 없습니다.');
-      return;
-    }
-    toast('검정 펜 필기를 분석 중입니다...');
+    // Draw ONLY non-memoPen strokes onto composite image so memoPen ink is invisible to AI
+    const aiScale = comp.width / 1000;
+    const drawAiList = (list, isHl) => {
+      cctx.save();
+      cctx.globalAlpha = isHl ? 0.35 : 1.0;
+      cctx.lineCap = 'round';
+      cctx.lineJoin = 'round';
+      list.forEach(s => {
+        if (!s.pts || !s.pts.length) return;
+        const lw = Math.max(1.0, (s.w || (isHl ? 12.0 : 1.4)) * aiScale);
+        if (s.pts.length === 1) {
+          cctx.beginPath();
+          cctx.fillStyle = s.color;
+          cctx.arc(s.pts[0][0] * comp.width, s.pts[0][1] * comp.height, lw / 2, 0, Math.PI * 2);
+          cctx.fill();
+          return;
+        }
+        cctx.beginPath();
+        cctx.strokeStyle = s.color;
+        cctx.lineWidth = lw;
+        cctx.moveTo(s.pts[0][0] * comp.width, s.pts[0][1] * comp.height);
+        for (let i = 1; i < s.pts.length; i++) {
+          cctx.lineTo(s.pts[i][0] * comp.width, s.pts[i][1] * comp.height);
+        }
+        cctx.stroke();
+      });
+      cctx.restore();
+    };
+    drawAiList(strokes.filter(s => s.hl), true);
+    drawAiList(strokes.filter(s => !s.hl), false);
 
-    // Render clean offscreen snapshot of calendar grid + black strokes
-    const W = 1260, H = 840;
-    const canvas = document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-
-    const first = new Date(curYear, curMonth, 1);
-    const startDate = new Date(curYear, curMonth, 1 - first.getDay());
-    const cw = W / 7, ch = H / 6;
-
-    ctx.strokeStyle = '#d4d4d8'; ctx.lineWidth = 1;
-    ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#52525b';
-    for (let i = 0; i < 42; i++) {
-      const col = i % 7, row = Math.floor(i / 7);
-      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
-      ctx.strokeRect(col * cw, row * ch, cw, ch);
-      ctx.fillText(`${d.getMonth() + 1}/${d.getDate()}`, col * cw + 6, row * ch + 20);
-    }
-
-    ctx.strokeStyle = '#000000'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    strokes.forEach(st => {
-      const pts = st.pts || [];
-      if (!pts.length) return;
-      ctx.lineWidth = Math.max(2, (st.w || 1.4) * 1.6);
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0] * W, pts[0][1] * H);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * W, pts[i][1] * H);
-      ctx.stroke();
-    });
-
-    const b64 = canvas.toDataURL('image/png').split(',')[1];
-    const prompt = `이 이미지는 ${curYear}년 ${curMonth + 1}월 달력에 검정색 손글씨로 적은 일정입니다. 각 날짜 칸(월/일 표시 참고)에 적힌 손글씨를 읽어 JSON 배열로만 반환하세요. 형식: [{"date":"YYYY-MM-DD","time":"HH:MM","title":"일정내용"}]. 시간이 안 적혀 있으면 "09:00"으로 넣으세요. 설명 없이 순수 JSON 배열만 출력하세요.`;
+    const base64 = comp.toDataURL('image/jpeg', 0.85).split(',')[1];
+    const btn = document.getElementById('extractAlarmBtn');
+    btn.disabled = true; btn.textContent = '⏳ 분석 중...';
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.geminiModel || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
-      const res = await fetch(url, {
+      const prompt = `이 이미지는 달력(각 칸 좌측 상단에 YYYY-MM-DD 날짜가 표시됨) 위에 사용자가 손글씨로 적은 일정입니다.
+손글씨가 적힌 날짜 칸의 YYYY-MM-DD와 손글씨 내용(시간, 일정 제목)을 분석해 JSON 배열로만 반환하세요.
+특히 여러 날짜 칸에 걸쳐 화살표(→, --->)나 긴 선으로 이어진 일정은 연속 일정으로 인식해 시작 날짜를 "date", 화살표가 끝나는 날짜를 "endDate"에 넣으세요. 당일 일정이면 "endDate"는 ""로 두세요.
+형식: [{"date":"YYYY-MM-DD","endDate":"","time":"HH:MM","title":"일정 내용","reminder":30}]
+시간이 안 적혀 있으면 time은 "09:00"으로 설정하세요. 마크다운 코드블록 없이 순수 JSON만 출력하세요.`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/png', data: b64 } }] }]
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+            ]
+          }]
         })
       });
-      const json = await res.json();
-      const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const match = raw.match(/\[[\s\S]*\]/);
-      if (!match) throw new Error('추출된 일정이 없습니다.');
-      const items = JSON.parse(match[0]);
-      let added = 0;
-      items.forEach(it => {
-        if (!it.date || !it.title) return;
-        const dup = state.events.some(e => e.date === it.date && e.title === it.title);
-        if (dup) return;
-        const ev = {
-          id: uid('ev'), date: it.date, endDate: '', time: it.time || '09:00',
-          repeat: 'none', title: it.title, reminders: [{ d: 0, h: 0, m: 0, dir: 'before' }],
-          done: false, dday: false, color: '#1e1e1e'
-        };
-        state.events.push(ev);
-        state.alarms.push({
-          id: 'al_' + ev.id, linkedEvId: ev.id, date: ev.date, time: ev.time,
-          repeat: 'none', title: ev.title, reminders: ev.reminders, done: false
-        });
-        added++;
-      });
-      renderCalendar();
-      if (added) saveLocal(true);
-      toast(added ? `AI가 ${added}건의 일정을 등록했습니다.` : '새로 추가할 일정이 없습니다.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'API 오류');
+      let text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      text = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('인식된 일정이 없습니다.');
+      openAiReview(parsed, 'alarmOnly');
     } catch (err) {
-      toast('AI 추출 실패: ' + err.message);
-    }
-  }
-
-  // ===== 7. Smart Anti-Suspend Google Drive Sync =====
-  function updateSyncUI(statusText, dotClass) {
-    const dot = document.getElementById('syncDot');
-    const txt = document.getElementById('syncText');
-    dot.className = 'dot';
-    if (dotClass) { dot.classList.add(dotClass); txt.textContent = statusText; return; }
-    if (!cfg.gasUrl) { txt.textContent = '로컬'; return; }
-    if (isSyncing) { dot.classList.add('syncing'); txt.textContent = '동기화중'; }
-    else if (isDirty) { dot.classList.add('dirty'); txt.textContent = '저장대기'; }
-    else { dot.classList.add('ok'); txt.textContent = '동기화됨'; }
-  }
-
-  function scheduleDebouncedPush() {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      if (isDirty && !document.hidden) pushToCloud(true);
-    }, 3000);
-  }
-
-  async function pushToCloud(silent = false) {
-    if (!cfg.gasUrl || isSyncing) return;
-    isSyncing = true; updateSyncUI();
-    try {
-      const res = await fetch(cfg.gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(state)
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      isDirty = false; backoffMs = 0;
-      if (!silent) toast('구글 드라이브에 저장되었습니다.');
-    } catch (e) {
-      backoffMs = Math.min(300000, backoffMs ? backoffMs * 2 : 15000);
-      updateSyncUI('오류', 'err');
-      if (!silent) toast('드라이브 저장 실패: URL 및 네트워크를 확인하세요.');
+      alert('알림 인식 실패: ' + err.message);
     } finally {
-      isSyncing = false;
-      updateSyncUI();
+      btn.disabled = false; btn.textContent = '🔔 필기→알림';
     }
+  };
+
+  function normKey(s) {
+    return String(s || '').toLowerCase().replace(/[\s\p{P}]/gu, '');
+  }
+  function isDuplicateItem(date, time, title, mode) {
+    const d = date || todayStr();
+    const t = time || (mode === 'typed' ? '' : '09:00');
+    const nt = normKey(title || '일정');
+    const list = mode === 'typed' ? state.events : state.alarms;
+    return list.some(x => {
+      if (x.date !== d) return false;
+      const xt = x.time || (mode === 'typed' ? '' : '09:00');
+      if (xt !== t) return false;
+      const xnt = normKey(x.title);
+      return xnt === nt || (nt && xnt && (xnt.includes(nt) || nt.includes(xnt)));
+    });
   }
 
-  async function pullFromCloud(silent = false) {
-    if (!cfg.gasUrl || isSyncing) return;
-    isSyncing = true; updateSyncUI();
-    try {
-      const res = await fetch(cfg.gasUrl, { method: 'GET', cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const remote = await res.json();
-      if (remote && typeof remote === 'object' && !remote.error) {
-        normalizeState(remote);
-        if (!silent || (remote.updatedAt || 0) > (state.updatedAt || 0)) {
-          state = remote;
-          saveLocal(false);
-          renderCalendar();
-          renderTodoVector();
-          renderTodos();
-          if (!silent) toast('구글 드라이브에서 최신 데이터를 불러왔습니다.');
+  let pendingAiItems = [];
+  let pendingAiRems = [];
+  let pendingAiMode = 'alarmOnly';
+  function openAiReview(items, mode) {
+    const uniqueItems = [];
+    const seen = new Set();
+    let dupCount = 0;
+    items.forEach(it => {
+      const k = `${it.date || todayStr()}|${it.time || ''}|${normKey(it.title)}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      if (isDuplicateItem(it.date, it.time, it.title, mode)) {
+        dupCount++;
+        return; // Already registered -> completely omit from review modal
+      }
+      uniqueItems.push(it);
+    });
+
+    if (!uniqueItems.length) {
+      fireNotification('새로 등록할 알림 없음', `인식된 ${dupCount}개 항목이 이미 모두 등록되어 있습니다.`);
+      return;
+    }
+
+    pendingAiItems = uniqueItems;
+    pendingAiRems = uniqueItems.map(it => {
+      if (typeof it.reminder === 'number' && it.reminder >= 0) {
+        const r = normalizeRemObj(it.reminder);
+        return r ? [r] : [{ d: 0, h: 0, m: 30, dir: 'before' }];
+      }
+      return [{ d: 0, h: 0, m: 30, dir: 'before' }];
+    });
+    pendingAiMode = mode;
+
+    document.getElementById('aiModalHeader').textContent = mode === 'typed' ? '✨ 제미나이 일정 등록 확인' : '🔔 새로 인식된 알림';
+    document.getElementById('aiModalDesc').textContent = (mode === 'typed'
+      ? '날짜·시간과 알림(일/시간/분, 전/후, 다중 설정)을 정교하게 조정해 등록하세요.'
+      : '이미 등록된 알림은 숨겨졌으며, 새로 인식된 항목만 표시됩니다.')
+      + (dupCount > 0 ? ` (기존 ${dupCount}개 제외)` : '');
+
+    const list = document.getElementById('aiResultList');
+    list.innerHTML = uniqueItems.map((it, i) => `
+      <div class="ai-card">
+        <div class="ai-card-top">
+          <input type="checkbox" checked data-idx="${i}" />
+          <input type="text" value="${escapeHtml(it.title)}" data-title-idx="${i}" style="flex:1; min-width:120px; padding:4px 6px; border:1px solid #d5d5d5; border-radius:6px; font-weight:700; font-size:13px;" />
+        </div>
+        <div class="ai-card-dt">
+          <input type="date" value="${it.date || todayStr()}" data-date-idx="${i}" title="시작 날짜" />
+          <span style="font-size:11px; color:#888;">~</span>
+          <input type="date" value="${it.endDate || ''}" data-enddate-idx="${i}" title="종료 날짜 (연속 일정)" />
+          <input type="time" value="${it.time || '09:00'}" data-time-idx="${i}" />
+        </div>
+        <div id="aiRemBuilder_${i}" class="rem-builder"></div>
+      </div>`).join('');
+
+    uniqueItems.forEach((_, i) => {
+      renderRemBuilder(document.getElementById(`aiRemBuilder_${i}`), pendingAiRems[i]);
+    });
+    document.getElementById('aiModal').classList.add('open');
+  }
+
+  document.getElementById('closeAiModal').onclick = () => document.getElementById('aiModal').classList.remove('open');
+  document.getElementById('cancelAiBtn').onclick = () => document.getElementById('aiModal').classList.remove('open');
+  document.getElementById('confirmAiBtn').onclick = () => {
+    let added = 0, skipped = 0;
+    document.querySelectorAll('#aiResultList input[type="checkbox"][data-idx]:checked').forEach(ch => {
+      const idx = parseInt(ch.dataset.idx, 10);
+      const titleEl = document.querySelector(`input[data-title-idx="${idx}"]`);
+      const dateEl = document.querySelector(`input[data-date-idx="${idx}"]`);
+      const endDateEl = document.querySelector(`input[data-enddate-idx="${idx}"]`);
+      const timeEl = document.querySelector(`input[data-time-idx="${idx}"]`);
+      const title = (titleEl ? titleEl.value.trim() : '') || '일정';
+      const d = (dateEl ? dateEl.value : '') || todayStr();
+      let ed = (endDateEl ? endDateEl.value : '') || '';
+      if (ed && ed < d) ed = '';
+      const t = (timeEl ? timeEl.value : '') || '09:00';
+      const reminders = (pendingAiRems[idx] || []).map(x => ({ ...x }));
+
+      if (pendingAiMode === 'typed') {
+        if (isDuplicateItem(d, t, title, 'typed')) { skipped++; return; }
+        const evId = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+        state.events.push({
+          id: evId, date: d, endDate: ed, time: t, repeat: 'none', title, reminders, done: false, dday: false, color: state.color
+        });
+        if (reminders.length > 0 && !isDuplicateItem(d, t, title, 'alarmOnly')) {
+          state.alarms.push({
+            id: 'al_' + evId, linkedEvId: evId, date: d, time: t, title, reminders, done: false
+          });
+        }
+        added++;
+      } else {
+        if (isDuplicateItem(d, t, title, 'alarmOnly')) { skipped++; return; }
+        if (reminders.length > 0) {
+          state.alarms.push({
+            id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+            date: d, endDate: ed, time: t, title: ed ? `${title} (~${ed.slice(5)})` : title, reminders, done: false
+          });
+          added++;
         }
       }
-      backoffMs = 0;
+    });
+    saveLocal();
+    document.getElementById('aiModal').classList.remove('open');
+    renderCalendar();
+    if (added > 0 || skipped > 0) {
+      fireNotification('일정 등록 완료', `새로 ${added}개 등록됨` + (skipped > 0 ? ` (중복 ${skipped}개 제외)` : ''));
+    }
+  };
+
+  // === Notifications ===
+  function updateAlarmCount() {
+    document.getElementById('alarmCount').textContent = state.alarms.filter(a => !a.done).length;
+  }
+
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.12 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.12);
+        osc.stop(now + i * 0.12 + 0.38);
+      });
+    } catch (e) {}
+  }
+
+  function fireNotification(title, body, alarmObj = null) {
+    playChime();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification(title, { body, icon: './icon-192.png' });
+        }).catch(() => new Notification(title, { body, icon: './icon-192.png' }));
+      } else {
+        new Notification(title, { body, icon: './icon-192.png' });
+      }
+    }
+    const stack = document.getElementById('notifStack');
+    const card = document.createElement('div');
+    card.className = 'notif-card';
+    card.innerHTML = `
+      <div style="font-weight:700; font-size:14px;">🔔 ${escapeHtml(title)}</div>
+      <div style="font-size:12px; color:#ccc;">${escapeHtml(body)}</div>
+      <div style="display:flex; justify-content:flex-end; gap:6px;">
+        ${alarmObj ? '<button class="t-btn snooze-btn">5분 뒤 다시</button>' : ''}
+        <button class="t-btn accent ok-btn">확인</button>
+      </div>
+    `;
+    card.querySelector('.ok-btn').onclick = () => card.remove();
+    const sn = card.querySelector('.snooze-btn');
+    if (sn && alarmObj) {
+      sn.onclick = () => {
+        card.remove();
+        setTimeout(() => fireNotification(title + ' (다시 알림)', body, alarmObj), 5 * 60 * 1000);
+      };
+    }
+    stack.appendChild(card);
+  }
+
+  setInterval(() => {
+    const now = new Date();
+    const today = todayStr();
+    state.alarms.forEach(al => {
+      if (al.done) return;
+      const rems = getItemReminders(al);
+      // Determine target occurrence dates (supports both single and recurring alarms)
+      const occDates = [];
+      if (al.repeat && al.repeat !== 'none') {
+        for (let offset = -1; offset <= 7; offset++) {
+          const cand = shiftDateStr(today, offset);
+          if (eventOccursOn({ date: al.date, repeat: al.repeat }, cand)) occDates.push(cand);
+        }
+      } else {
+        occDates.push(al.date);
+      }
+      occDates.forEach(occDate => {
+        rems.forEach(rem => {
+          const trigDt = calcTriggerDate(occDate, al.time, rem);
+          if (!trigDt) return;
+          const sig = remSignature(rem);
+          const key = `${al.id}_${occDate}_${al.time}_${sig}`;
+          if (now >= trigDt && now < new Date(trigDt.getTime() + 120000) && !state.notifiedKeys.has(key)) {
+            state.notifiedKeys.add(key);
+            localStorage.setItem('study_cal_notified_v4', JSON.stringify([...state.notifiedKeys]));
+            fireNotification(al.title, `${occDate} ${al.time} (${formatOneReminder(rem)})`, al);
+          }
+        });
+      });
+    });
+  }, 10000);
+
+  // === Alarms List & Edit Modal ===
+  let alarmFilterDate = null;
+  function openAlarmsModal(filterDate = null) {
+    alarmFilterDate = typeof filterDate === 'string' ? filterDate : null;
+    const headerSpan = document.querySelector('#alarmsModal .modal-header span');
+    if (headerSpan) {
+      headerSpan.textContent = alarmFilterDate ? `⏰ ${alarmFilterDate} 알림 목록` : '⏰ 등록된 알림 목록';
+    }
+    const c = document.getElementById('alarmListContainer');
+    const source = alarmFilterDate ? state.alarms.filter(a => a.date === alarmFilterDate) : state.alarms;
+    const sorted = [...source].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    if (!sorted.length) {
+      c.innerHTML = '<div style="font-size:13px; color:#888; text-align:center; padding:16px;">등록된 알림이 없습니다.</div>';
+    } else {
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const groups = new Map();
+      sorted.forEach(al => {
+        const dKey = al.date || '날짜 미정';
+        if (!groups.has(dKey)) groups.set(dKey, []);
+        groups.get(dKey).push(al);
+      });
+      let groupHtml = '';
+      groups.forEach((items, dKey) => {
+        let label = dKey;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dKey)) {
+          const dObj = new Date(dKey + 'T00:00:00');
+          label = `${dKey} (${dowNames[dObj.getDay()]})`;
+        }
+        groupHtml += `<div class="alarm-date-group">
+          <div class="alarm-date-header">📅 ${label}</div>
+          ${items.map(al => `
+            <div class="alarm-item ${al.done ? 'done' : ''}">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                <input type="checkbox" data-alchk="${al.id}" ${al.done ? 'checked' : ''} />
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(al.title)}</div>
+                  <div style="font-size:12px; color:#666;">${al.time || '09:00'} · ${formatReminderList(al)}</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="t-btn" data-edit="${al.id}">수정</button>
+                <button class="t-btn" data-del="${al.id}" style="color:#e53935;">삭제</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+      });
+      c.innerHTML = groupHtml;
+    }
+
+    c.querySelectorAll('input[data-alchk]').forEach(chk => {
+      chk.onchange = () => {
+        const target = state.alarms.find(x => x.id === chk.dataset.alchk);
+        if (target) {
+          target.done = chk.checked;
+          if (target.linkedEvId) {
+            const ev = state.events.find(e => e.id === target.linkedEvId);
+            if (ev) ev.done = chk.checked;
+          }
+          saveLocal();
+          renderCalendar();
+          openAlarmsModal(alarmFilterDate);
+        }
+      };
+    });
+    c.querySelectorAll('button[data-edit]').forEach(btn => {
+      btn.onclick = () => {
+        const target = state.alarms.find(x => x.id === btn.dataset.edit);
+        if (target) openEditAlarmModal(target);
+      };
+    });
+    c.querySelectorAll('button[data-del]').forEach(btn => {
+      btn.onclick = () => {
+        state.alarms = state.alarms.filter(x => x.id !== btn.dataset.del);
+        saveLocal();
+        renderCalendar();
+        openAlarmsModal(alarmFilterDate);
+      };
+    });
+    document.getElementById('alarmsModal').classList.add('open');
+  }
+
+  let editingAlReminders = [];
+  function openEditAlarmModal(al = null, defaultDate = null) {
+    document.getElementById('editAlarmTitle').textContent = al ? '⏰ 알림 수정' : '⏰ 새 알림 추가';
+    document.getElementById('editAlId').value = al ? al.id : '';
+    document.getElementById('editAlTitle').value = al ? al.title : '';
+    document.getElementById('editAlDate').value = al ? al.date : (defaultDate || alarmFilterDate || todayStr());
+    document.getElementById('editAlTime').value = al ? (al.time || '09:00') : '09:00';
+    editingAlReminders = al ? getItemReminders(al).map(x => ({ ...x })) : [{ d: 0, h: 0, m: 30, dir: 'before' }];
+    renderRemBuilder(document.getElementById('alRemBuilder'), editingAlReminders);
+    document.getElementById('editAlarmModal').classList.add('open');
+  }
+
+  document.getElementById('addManualAlarmBtn').onclick = () => openEditAlarmModal(null, alarmFilterDate || todayStr());
+  document.getElementById('closeEditAlarmModal').onclick = () => document.getElementById('editAlarmModal').classList.remove('open');
+  document.getElementById('cancelEditAlarmBtn').onclick = () => document.getElementById('editAlarmModal').classList.remove('open');
+  document.getElementById('saveEditAlarmBtn').onclick = () => {
+    const title = document.getElementById('editAlTitle').value.trim();
+    if (!title) return alert('알림 내용을 입력해 주세요.');
+    if (!editingAlReminders.length) return alert('최소 1개 이상의 알림 시점을 추가해 주세요.');
+    const id = document.getElementById('editAlId').value || ('al_' + Date.now() + '_' + Math.random().toString(36).slice(2,6));
+    const existing = state.alarms.find(x => x.id === id);
+    const updated = {
+      id,
+      linkedEvId: existing ? existing.linkedEvId : undefined,
+      repeat: existing ? existing.repeat : undefined,
+      done: existing ? !!existing.done : false,
+      title,
+      date: document.getElementById('editAlDate').value || todayStr(),
+      time: document.getElementById('editAlTime').value || '09:00',
+      reminders: editingAlReminders.map(x => ({ ...x }))
+    };
+    const idx = state.alarms.findIndex(x => x.id === id);
+    if (idx >= 0) state.alarms[idx] = updated;
+    else state.alarms.push(updated);
+    saveLocal();
+    renderCalendar();
+    document.getElementById('editAlarmModal').classList.remove('open');
+    if (document.getElementById('alarmsModal').classList.contains('open')) {
+      openAlarmsModal(alarmFilterDate);
+    }
+  };
+
+  document.getElementById('alarmsBtn').onclick = () => openAlarmsModal(null);
+  document.getElementById('closeAlarmsModal').onclick = () => document.getElementById('alarmsModal').classList.remove('open');
+  document.getElementById('closeAlarmsBtn2').onclick = () => document.getElementById('alarmsModal').classList.remove('open');
+  document.getElementById('testNotifBtn').onclick = () => fireNotification('공부 달력 알림 테스트', '알림이 정상적으로 울립니다!', { id: 'test' });
+
+  // === Settings Modal ===
+  function openSettingsModal() {
+    document.getElementById('apiKeyInput').value = state.apiKey;
+    document.getElementById('gasUrlInput').value = state.gasUrl;
+    const st = ('Notification' in window) ? Notification.permission : '미지원';
+    document.getElementById('notifStatus').textContent = st === 'granted' ? '✅ 허용됨' : st === 'denied' ? '🚫 차단됨' : '⏳ 미설정';
+    document.getElementById('cloudStatusText').textContent = state.gasUrl ? '✅ 구글 드라이브 연결됨 (공부달력_동기화.json)' : '미연결 (이 기기에만 저장됨)';
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  document.getElementById('settingsBtn').onclick = openSettingsModal;
+  document.getElementById('closeSettingsModal').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+  document.getElementById('reqNotifBtn').onclick = async () => {
+    if ('Notification' in window) await Notification.requestPermission();
+    openSettingsModal();
+  };
+
+  document.getElementById('copyGasCodeBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(GAS_SCRIPT_SOURCE);
+      alert('Apps Script 코드가 복사되었습니다!\nscript.google.com 새 프로젝트에 붙여넣고 웹 앱으로 배포해 주세요.');
     } catch (e) {
-      backoffMs = Math.min(300000, backoffMs ? backoffMs * 2 : 15000);
-      if (!silent) toast('불러오기 실패: Apps Script URL을 확인하세요.');
+      prompt('아래 코드를 전체 복사해 주세요:', GAS_SCRIPT_SOURCE);
+    }
+  };
+
+  document.getElementById('testCloudBtn').onclick = async () => {
+    const url = document.getElementById('gasUrlInput').value.trim();
+    if (!url || !url.includes('script.google.com')) {
+      return alert('Apps Script 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 입력해 주세요.');
+    }
+    const btn = document.getElementById('testCloudBtn');
+    btn.disabled = true; btn.textContent = '확인 중...';
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(url + sep + 't=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '응답 오류');
+      document.getElementById('cloudStatusText').textContent = '✅ 구글 드라이브 연결 성공! [저장]을 눌러 적용하세요.';
+      alert('구글 드라이브 연결에 성공했습니다! 하단의 [저장] 버튼을 눌러주세요.');
+    } catch (e) {
+      document.getElementById('cloudStatusText').textContent = '❌ 연결 실패: ' + e.message;
+      alert('연결 실패: ' + e.message + '\n배포 시 액세스 권한이 [모든 사용자]로 설정되어 있는지 확인해 주세요.');
     } finally {
-      isSyncing = false;
-      updateSyncUI();
+      btn.disabled = false; btn.textContent = '연결 테스트';
     }
-  }
+  };
 
-  function resetAutoSyncTimer() {
-    clearInterval(autoSyncTimer);
-    const ms = Number(cfg.syncInterval) || 0;
-    if (!cfg.gasUrl || ms <= 0) return;
-    autoSyncTimer = setInterval(() => {
-      if (document.hidden || isSyncing) return;
-      if (isDirty) pushToCloud(true);
-      else pullFromCloud(true);
-    }, ms);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && cfg.gasUrl) {
-      if (isDirty) pushToCloud(true);
+  document.getElementById('checkUpdateBtn').onclick = async () => {
+    if (!('serviceWorker' in navigator)) return alert('이 브라우저는 자동 업데이트를 지원하지 않습니다. 새로고침해 주세요.');
+    const btn = document.getElementById('checkUpdateBtn');
+    btn.disabled = true; btn.textContent = '확인 중...';
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+        if (reg.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          alert('최신 버전(v25)을 확인했습니다. 기존 데이터는 그대로 유지됩니다.');
+        }
+      } else {
+        window.location.reload();
+      }
+    } catch (e) {
+      alert('업데이트 확인 중 오류: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '⬆️ 업데이트';
     }
-  });
-
-  // ===== 8. Toolbar & Settings Wiring =====
-  function setTool(next) {
-    tool = next;
-    document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === next));
-    const interactive = next !== 'cursor';
-    document.getElementById('calSvg').classList.toggle('interactive', interactive);
-    document.getElementById('todoSvg').classList.toggle('interactive', interactive);
-  }
-  document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-
-  document.querySelectorAll('.swatch').forEach(b => {
-    b.onclick = () => {
-      color = b.dataset.color;
-      document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === b));
-      if (tool === 'cursor' || tool === 'eraser' || tool === 'check') setTool('pen');
-    };
-  });
-
-  document.getElementById('widthRange').oninput = (e) => { strokeWidth = parseFloat(e.target.value) || 1.4; };
-  document.getElementById('btnUndo').onclick = () => applyHistory(undoStack, redoStack);
-  document.getElementById('btnRedo').onclick = () => applyHistory(redoStack, undoStack);
-
-  const penOnlyBtn = document.getElementById('btnPenOnly');
-  function syncPenOnlyBtn() { penOnlyBtn.classList.toggle('active', !!cfg.penOnly); }
-  penOnlyBtn.onclick = () => {
-    cfg.penOnly = !cfg.penOnly;
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
-    syncPenOnlyBtn();
-    toast(cfg.penOnly ? 'S펜 전용 모드 ON (손바닥 무시)' : 'S펜 + 손가락 필기 허용');
   };
-  syncPenOnlyBtn();
-
-  document.getElementById('btnToggleSide').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
-  document.querySelectorAll('.side-tab').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('.side-tab').forEach(x => x.classList.toggle('active', x === btn));
-      document.getElementById('paneTodo').classList.toggle('active', btn.dataset.tab === 'todo');
-      document.getElementById('paneAlarm').classList.toggle('active', btn.dataset.tab === 'alarm');
-    };
-  });
-
-  document.getElementById('btnPrev').onclick = () => { curMonth--; if (curMonth < 0) { curMonth = 11; curYear--; } renderCalendar(); };
-  document.getElementById('btnNext').onclick = () => { curMonth++; if (curMonth > 11) { curMonth = 0; curYear++; } renderCalendar(); };
-  const goToday = () => { const n = new Date(); curYear = n.getFullYear(); curMonth = n.getMonth(); renderCalendar(); };
-  document.getElementById('btnToday').onclick = goToday;
-  document.getElementById('monthLabel').onclick = goToday;
-
-  document.getElementById('btnAddEv').onclick = () => openEventModal(null, todayStr());
-  document.getElementById('btnAddAlarm').onclick = () => openAlarmModal(null);
-  document.getElementById('btnAiExtract').onclick = extractWithAI;
-
-  document.getElementById('btnClearTodoMemo').onclick = () => {
-    if (!confirm('전역 필기 메모를 모두 지울까요?')) return;
-    pushHistory('todo');
-    state.globalTodoStrokes = [];
-    state.globalTodoChecks = [];
-    renderTodoVector();
-    saveLocal(true);
+  document.getElementById('syncNowBtn').onclick = () => cloudPull(true);
+  document.getElementById('saveSettingsBtn').onclick = async () => {
+    state.apiKey = document.getElementById('apiKeyInput').value.trim();
+    localStorage.setItem('study_cal_gemini_key', state.apiKey);
+    const newUrl = document.getElementById('gasUrlInput').value.trim();
+    const changed = newUrl !== state.gasUrl;
+    state.gasUrl = newUrl;
+    localStorage.setItem('study_cal_gas_url_v11', state.gasUrl);
+    document.getElementById('settingsModal').classList.remove('open');
+    if (state.gasUrl) {
+      await cloudPull(changed);
+    } else {
+      setSyncPill(false, '로컬');
+    }
   };
 
-  function openSettings() {
-    document.getElementById('cfgGasUrl').value = cfg.gasUrl || '';
-    document.getElementById('cfgSyncInterval').value = String(cfg.syncInterval ?? 300000);
-    document.getElementById('cfgGeminiKey').value = cfg.geminiKey || '';
-    document.getElementById('cfgGeminiModel').value = cfg.geminiModel || 'gemini-2.5-flash';
-    document.getElementById('setModal').classList.add('open');
-  }
-  document.getElementById('btnSettings').onclick = openSettings;
-
-  document.getElementById('syncPill').onclick = () => {
-    if (!cfg.gasUrl) { openSettings(); return; }
-    if (isDirty) pushToCloud(false); else pullFromCloud(false);
-  };
-
-  document.getElementById('btnSaveCfg').onclick = () => {
-    cfg.gasUrl = document.getElementById('cfgGasUrl').value.trim();
-    cfg.syncInterval = Number(document.getElementById('cfgSyncInterval').value) || 0;
-    cfg.geminiKey = document.getElementById('cfgGeminiKey').value.trim();
-    cfg.geminiModel = document.getElementById('cfgGeminiModel').value.trim() || 'gemini-2.5-flash';
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
-    resetAutoSyncTimer();
-    updateSyncUI();
-    closeModal('setModal');
-    toast('설정이 저장되었습니다.');
-  };
-
-  document.getElementById('btnPullCloud').onclick = () => {
-    cfg.gasUrl = document.getElementById('cfgGasUrl').value.trim();
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
-    pullFromCloud(false);
-  };
-  document.getElementById('btnPushCloud').onclick = () => {
-    cfg.gasUrl = document.getElementById('cfgGasUrl').value.trim();
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
-    pushToCloud(false);
-  };
-
-  document.getElementById('btnExportJson').onclick = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  // JSON File Backup / Restore
+  document.getElementById('exportJsonBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ strokesByMonth: state.strokesByMonth, checksByMonth: state.checksByMonth, globalTodoStrokes: state.globalTodoStrokes, globalTodoChecks: state.globalTodoChecks, events: state.events, todos: state.todos, alarms: state.alarms })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `공부달력_백업_${todayStr()}.json`;
+    a.download = `study_calendar_backup_${todayStr()}.json`;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-
-  document.getElementById('btnImportJson').onclick = () => document.getElementById('fileImport').click();
-  document.getElementById('fileImport').onchange = (e) => {
-    const f = e.target.files[0]; if (!f) return;
+  document.getElementById('importJsonBtn').onclick = () => document.getElementById('importJsonFile').click();
+  document.getElementById('importJsonFile').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(reader.result);
-        normalizeState(parsed);
-        state = parsed;
-        saveLocal(true);
-        renderCalendar(); renderTodoVector(); renderTodos();
-        closeModal('setModal');
-        toast('JSON 백업을 복원했습니다.');
-      } catch { toast('올바른 JSON 파일이 아닙니다.'); }
+        const d = JSON.parse(reader.result);
+        if (d.strokesByMonth) state.strokesByMonth = d.strokesByMonth;
+        if (d.checksByMonth) state.checksByMonth = d.checksByMonth;
+        if (Array.isArray(d.globalTodoStrokes)) state.globalTodoStrokes = d.globalTodoStrokes;
+        if (Array.isArray(d.globalTodoChecks)) state.globalTodoChecks = d.globalTodoChecks;
+        if (Array.isArray(d.events)) state.events = d.events;
+        if (Array.isArray(d.todos)) state.todos = d.todos;
+        if (Array.isArray(d.alarms)) state.alarms = d.alarms;
+        saveLocal();
+        renderCalendar();
+        alert('백업 파일이 복원되었습니다!');
+      } catch (err) { alert('올바른 백업 파일이 아닙니다.'); }
     };
-    reader.readAsText(f, 'UTF-8');
-    e.target.value = '';
+    reader.readAsText(file);
   };
 
-  document.getElementById('btnClearMonthInk').onclick = () => {
-    const ym = ymKey();
-    if (!confirm(`${ym} 필기와 체크박스를 모두 지울까요?`)) return;
-    pushHistory('cal');
-    state.strokesByMonth[ym] = [];
-    state.checksByMonth[ym] = [];
-    renderCalVector();
-    saveLocal(true);
-    closeModal('setModal');
+  // === Toolbar Controls ===
+  function syncColorDots() {
+    const activeColor = (state.tool === 'highlighter' ? state.hlColor : state.color).toLowerCase();
+    document.querySelectorAll('.top-bar .color-dot').forEach(d => {
+      d.classList.toggle('selected', d.dataset.color.toLowerCase() === activeColor);
+    });
+    document.getElementById('customColorInput').value = activeColor;
+  }
+
+  function setTool(t) {
+    state.tool = t;
+    document.getElementById('penToolBtn').classList.toggle('active', t === 'pen');
+    document.getElementById('highlighterToolBtn').classList.toggle('active', t === 'highlighter');
+    document.getElementById('checkToolBtn').classList.toggle('active', t === 'check');
+    document.getElementById('eraserToolBtn').classList.toggle('active', t === 'eraser');
+    document.getElementById('typeToolBtn').classList.toggle('active', t === 'type');
+    canvas.classList.toggle('pass-through', t === 'type');
+    syncWidthUI();
+    syncColorDots();
+    renderCalendar();
+  }
+
+  document.getElementById('prevBtn').onclick = () => changeMonth(-1);
+  document.getElementById('nextBtn').onclick = () => changeMonth(1);
+  document.getElementById('todayBtn').onclick = () => {
+    const n = new Date();
+    state.year = n.getFullYear();
+    state.month = n.getMonth() + 1;
+    zoom = 1; panX = 0; panY = 0;
+    applyTransform();
+    renderCalendar();
+  };
+  document.getElementById('penToolBtn').onclick = () => setTool('pen');
+  document.getElementById('highlighterToolBtn').onclick = () => setTool('highlighter');
+  document.getElementById('checkToolBtn').onclick = () => setTool('check');
+  document.getElementById('eraserToolBtn').onclick = () => setTool('eraser');
+  document.getElementById('typeToolBtn').onclick = () => setTool('type');
+  document.getElementById('straightBtn').onclick = (e) => {
+    state.straightLine = !state.straightLine;
+    e.target.classList.toggle('active', state.straightLine);
+    if (state.tool !== 'pen' && state.tool !== 'highlighter') setTool('pen');
   };
 
-  // ===== 9. PWA Service Worker & Boot =====
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+  document.getElementById('penWidthSlider').oninput = (e) => setActiveWidth(parseFloat(e.target.value));
+  document.getElementById('penMinusBtn').onclick = () => setActiveWidth(state.tool === 'highlighter' ? state.hlWidth - 1.0 : state.penWidth - 0.1);
+  document.getElementById('penPlusBtn').onclick = () => setActiveWidth(state.tool === 'highlighter' ? state.hlWidth + 1.0 : state.penWidth + 0.1);
+
+  document.querySelectorAll('.top-bar .color-dot').forEach(dot => {
+    dot.onclick = () => {
+      if (state.tool === 'highlighter') {
+        state.hlColor = dot.dataset.color;
+        localStorage.setItem('study_cal_hl_color', state.hlColor);
+      } else {
+        state.color = dot.dataset.color;
+        if (state.tool === 'eraser') setTool('pen');
+      }
+      syncColorDots();
+    };
+  });
+  document.getElementById('customColorInput').oninput = (e) => {
+    if (state.tool === 'highlighter') {
+      state.hlColor = e.target.value;
+      localStorage.setItem('study_cal_hl_color', state.hlColor);
+    } else {
+      state.color = e.target.value;
+      if (state.tool === 'eraser') setTool('pen');
+    }
+    document.querySelectorAll('.top-bar .color-dot').forEach(d => d.classList.remove('selected'));
+  };
+
+  document.getElementById('fontMinusBtn').onclick = () => {
+    state.fontSize = Math.max(8, state.fontSize - 1);
+    localStorage.setItem('study_cal_font_size', String(state.fontSize));
+    document.documentElement.style.setProperty('--ev-font', state.fontSize + 'px');
+  };
+  document.getElementById('fontPlusBtn').onclick = () => {
+    state.fontSize = Math.min(18, state.fontSize + 1);
+    localStorage.setItem('study_cal_font_size', String(state.fontSize));
+    document.documentElement.style.setProperty('--ev-font', state.fontSize + 'px');
+  };
+
+  document.getElementById('undoBtn').onclick = triggerUndo;
+  document.getElementById('clearPageBtn').onclick = () => {
+    if (!confirm('이 달의 손글씨를 모두 지울까요?')) return;
+    state.strokesByMonth[monthKey()] = [];
+    state.checksByMonth[monthKey()] = [];
+    redrawCanvas();
+    saveLocal();
+  };
+
+  // === Fullscreen (Hide Chrome/Android Status Bar) & App Top-Bar Toggle ===
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  function isFullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFullscreenBtn() {
+    const on = isFullscreenNow();
+    fullscreenBtn.classList.toggle('active', on);
+    fullscreenBtn.textContent = on ? '🗗' : '⛶';
+    fullscreenBtn.title = on ? '전체화면 종료' : '전체화면 (크롬/안드로이드 상단 상태바 숨김)';
+  }
+  async function toggleFullscreen() {
+    try {
+      if (!isFullscreenNow()) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch (e) {
+      alert('이 브라우저에서는 전체화면 전환이 제한됩니다. 홈 화면에 추가(PWA 설치) 후 실행해 주세요.');
+    }
+  }
+  fullscreenBtn.onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', () => { syncFullscreenBtn(); setTimeout(resizeCanvas, 80); });
+  document.addEventListener('webkitfullscreenchange', () => { syncFullscreenBtn(); setTimeout(resizeCanvas, 80); });
+
+  function setTopBarHidden(hidden) {
+    document.body.classList.toggle('bar-hidden', !!hidden);
+    localStorage.setItem('study_cal_bar_hidden', hidden ? '1' : '0');
+    setTimeout(resizeCanvas, 50);
+  }
+  document.getElementById('hideBarBtn').onclick = () => setTopBarHidden(true);
+  document.getElementById('restoreBarBtn').onclick = () => setTopBarHidden(false);
+  if (localStorage.getItem('study_cal_bar_hidden') === '1') {
+    document.body.classList.add('bar-hidden');
   }
 
   renderCalendar();
-  renderTodoVector();
-  renderTodos();
-  updateSyncUI();
-  resetAutoSyncTimer();
-  if (cfg.gasUrl) pullFromCloud(true);
-})();
+  updateAlarmCount();
+  syncFullscreenBtn();
+  if (state.gasUrl) cloudPull(false);
 </script>
 </body>
 </html>
